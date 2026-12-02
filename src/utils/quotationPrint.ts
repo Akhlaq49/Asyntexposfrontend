@@ -11,6 +11,19 @@ interface PrintQuotation {
   /** from the customer record */
   customerAddress?: string | null; customerCity?: string | null; customerBuildingType?: string | null; customerBuildingSpace?: string | null; customerBuildingStage?: string | null;
 }
+/** the company's bank account, printed on quotations after the terms and before the signatures */
+const BANK_DETAILS_HTML = `
+    <div style="margin-top:18px;break-inside:avoid;page-break-inside:avoid">
+      <h4 style="margin:0 0 6px">Bank Details</h4>
+      <table class="info" style="width:auto"><tbody>
+        <tr><th style="text-align:left;padding-right:16px">Account title</th><td>Onetouch Automation pvt ltd.</td></tr>
+        <tr><th style="text-align:left;padding-right:16px">Account no</th><td>30001778141</td></tr>
+        <tr><th style="text-align:left;padding-right:16px">IBAN No</th><td>PK08SONE0505630001778141</td></tr>
+        <tr><th style="text-align:left;padding-right:16px">Branch Code</th><td>5056</td></tr>
+        <tr><th style="text-align:left;padding-right:16px">Bank</th><td>Soneri Bank Limited<br>DHA phase V Lahore</td></tr>
+      </tbody></table>
+    </div>`;
+
 /** product description / model, printed on the quotation (instead of the SKU) */
 interface PrintProductInfo { id: string | number; description?: string; model?: string }
 
@@ -63,5 +76,6 @@ export async function printQuotation(quotationId: number, products?: PrintProduc
       </tfoot></table>
     ${q.description ? `<p style="margin-top:14px"><strong>Note:</strong> ${esc(q.description)}</p>` : ''}
     ${termsHtml}
+    ${BANK_DETAILS_HTML}
     <div class="sign"><div>Customer signature</div><div>Authorised signature</div></div>`, win, { stamp: true });   // signatures and the stamp last, after the terms
 }
