@@ -18,7 +18,7 @@ export const REPORT_FOOTER = {
   pinIcon: '/assets/img/report-footer-pin.png',
   whatsappIcon: '/assets/img/report-footer-whatsapp.png',
   addressLines: ['Plaza # 24, Sector A, Phase 6', 'DHA Lahore Cant.'],
-  whatsapp: '03027475646',
+  whatsapp: '03115987579',
   color: '#669d22',
 };
 
