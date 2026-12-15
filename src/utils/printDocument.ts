@@ -40,6 +40,10 @@ export function printDocument(title: string, heading: string, subheading: string
     .lh img.r-logo{height:auto;width:140px}
     .page{width:100%;border:none}.page>tbody>tr>td,.page>tfoot>tr>td{border:none;padding:0}
     .ft-space{height:110px}
+    /* totals (subtotal / grand total) print once, after the last item, not again at the bottom of every page the item table spans;
+       only the outer .page footer (the space kept for the green band) repeats on each page */
+    .page td tfoot{display:table-row-group}
+    .page td tfoot tr{break-inside:avoid;page-break-inside:avoid}
     /* company stamp: on the signature line (moved there by the script below); bottom-left only if the document has no signature line */
     .stamp-sign{position:absolute;left:50%;bottom:calc(100% - 26px);transform:translateX(-50%) rotate(-8deg);width:92px;height:92px;opacity:.9;pointer-events:none}
     .stamp-corner{position:fixed;left:26px;bottom:98px;width:92px;height:92px;opacity:.9;pointer-events:none}
