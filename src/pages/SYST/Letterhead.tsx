@@ -62,8 +62,8 @@ const Letterhead: React.FC<{ stamp?: LetterheadStamp }> = ({ stamp = 'company' }
   const box = stampBox(stamp);
   const DRAFT_KEY = S.draftKey;
   const draft = useRef(loadDraft(DRAFT_KEY)).current;
-  // the CEO letterhead opens ready to type ("Yes" chosen); the company one asks first, unless a letter was left typed on it
-  const [typeOn, setTypeOn] = useState<boolean | null>(draft?.html || stamp === 'ceo' ? true : null);
+  // both letterheads open ready to type ("Yes" chosen); "No" prints the blank letterhead
+  const [typeOn, setTypeOn] = useState<boolean | null>(true);
   const [refNo, setRefNo] = useState(draft?.refNo ?? '');
   const [date, setDate] = useState(draft?.date ?? todayIso());
   const [isEmpty, setIsEmpty] = useState(!draft?.html);
