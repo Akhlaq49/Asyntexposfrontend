@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
@@ -34,35 +34,51 @@ const PROJECT_LABEL: Record<string, string> = {
 };
 
 /**
+ * The page's work (the drawing read, the review edits, the plan and the suggested solution) is kept here,
+ * outside the page, so it is still there after going to another page (e.g. "Create Quotation") and coming back.
+ * It is in memory only: a page refresh starts over.
+ */
+const kept: Record<string, unknown> = {};
+function useKept<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => (key in kept ? (kept[key] as T) : initial));
+  const set = useCallback((next: React.SetStateAction<T>) => setValue((prev) => {
+    const v = typeof next === 'function' ? (next as (p: T) => T)(prev) : next;
+    kept[key] = v;
+    return v;
+  }), [key]);
+  return [value, set] as const;
+}
+
+/**
  * Sales > Drawing to Solution: upload an electrical drawing, review the rooms and points read from it,
  * choose Standard or Premium, and get the suggested solution from Inventory > Solution Packages.
  */
 const DrawingSolution: React.FC = () => {
   const navigate = useNavigate();
   const [running, setRunning] = useState<boolean | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useKept<File | null>('file', null);
   const [fileError, setFileError] = useState('');
   const [reading, setReading] = useState(false);
   const [progress, setProgress] = useState<ReadProgress | null>(null);
   const left = useRef(false);   // the page was left: stop checking on the reading
   // reset on mount too: React StrictMode mounts, unmounts and mounts again, which would leave this stuck at true
   useEffect(() => { left.current = false; return () => { left.current = true; }; }, []);
-  const [extraction, setExtraction] = useState<Extraction | null>(null);
+  const [extraction, setExtraction] = useKept<Extraction | null>('extraction', null);
   const [sizes, setSizes] = useState<PackageSize[]>([]);
-  const [sizeId, setSizeId] = useState('');
-  const [plan, setPlan] = useState<Plan | null>(null);
+  const [sizeId, setSizeId] = useKept('sizeId', '');
+  const [plan, setPlan] = useKept<Plan | null>('plan', null);
   const [suggesting, setSuggesting] = useState(false);
-  const [error, setError] = useState('');
-  const [result, setResult] = useState<Suggestion | null>(null);
-  const [asking, setAsking] = useState<Suggestion | null>(null);
-  const [choices, setChoices] = useState<Choices>({});
-  const [extraType, setExtraType] = useState('');
+  const [error, setError] = useKept('error', '');
+  const [result, setResult] = useKept<Suggestion | null>('result', null);
+  const [asking, setAsking] = useKept<Suggestion | null>('asking', null);
+  const [choices, setChoices] = useKept<Choices>('choices', {});
+  const [extraType, setExtraType] = useKept('extraType', '');
   // does the client already use another company's automation? the areas ticked get a Matter gateway each
-  const [otherUses, setOtherUses] = useState<'' | 'yes' | 'no'>('');
-  const [otherCompany, setOtherCompany] = useState('');
-  const [otherAreas, setOtherAreas] = useState<Set<string>>(new Set());
+  const [otherUses, setOtherUses] = useKept<'' | 'yes' | 'no'>('otherUses', '');
+  const [otherCompany, setOtherCompany] = useKept('otherCompany', '');
+  const [otherAreas, setOtherAreas] = useKept<Set<string>>('otherAreas', new Set());
   // installation, testing and commissioning charges: on the product breakdown and the quotation
-  const [installation, setInstallation] = useState('');
+  const [installation, setInstallation] = useKept('installation', '');
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -97,7 +113,7 @@ const DrawingSolution: React.FC = () => {
     extraction.floors.forEach((f) => f.areas.forEach((a) => Object.keys(a.items).forEach((k) => found.add(k))));
     return (extraction.pointTypes || Object.keys(POINT_LABELS)).filter((t) => found.has(t)).concat([...found].filter((t) => !(extraction.pointTypes || []).includes(t)));
   }, [extraction]);
-  const [extraColumns, setExtraColumns] = useState<string[]>([]);
+  const [extraColumns, setExtraColumns] = useKept<string[]>('extraColumns', []);
   const columns = [...pointTypes, ...extraColumns.filter((c) => !pointTypes.includes(c))];
 
   const edit = (fi: number, ai: number, change: (a: DrawingArea) => DrawingArea) => {

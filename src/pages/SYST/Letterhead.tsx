@@ -3,11 +3,15 @@ import PageHeader from '../../components/common/PageHeader';
 
 /** The company letterhead (A4, 1810 x 2560): logos at the top, green address bar at the bottom */
 const LETTERHEAD_IMG = '/assets/img/letterhead-a4.jpg';
-/** company stamp, bottom-left above the green address bar */
-const STAMP_IMG = '/assets/img/company-stamp.png';
-/** CEO stamp, to the right of the company stamp */
-const CEO_STAMP_IMG = '/assets/img/ceo-stamp.png';
-const DRAFT_KEY = 'letterhead-draft';
+/**
+ * Two letterheads (Documents > Letterhead): each prints one stamp only, at the bottom-left corner above the green address bar.
+ * Each keeps its own typed draft.
+ */
+export type LetterheadStamp = 'company' | 'ceo';
+const STAMPS: Record<LetterheadStamp, { title: string; img: string; alt: string; draftKey: string }> = {
+  company: { title: 'Company Stamp Letterhead', img: '/assets/img/company-stamp.png', alt: 'Company stamp', draftKey: 'letterhead-draft' },
+  ceo: { title: 'CEO Stamp Letterhead', img: '/assets/img/ceo-stamp.png', alt: 'CEO stamp', draftKey: 'letterhead-draft-ceo' },
+};
 
 /*
  * Where things sit on the A4 page (mm), measured on the letterhead image:
@@ -16,10 +20,15 @@ const DRAFT_KEY = 'letterhead-draft';
 const LAYOUT = {
   refLeft: 21, dateLeft: 174, lineTop: 49.3, lineWidth: 27,
   bodyTop: 58, bodyBottom: 72, side: 16,
+  // round company stamp, bottom-left
   stampLeft: 14, stampBottom: 38, stampSize: 31,
-  // CEO stamp sits beside the round stamp, vertically centred on it
-  ceoLeft: 49, ceoHeight: 15, ceoBottom: 46,
+  // CEO stamp (wide), in the same bottom-left corner, centred on the height the round stamp takes
+  ceoLeft: 14, ceoHeight: 15, ceoBottom: 46,
 };
+/** where the chosen stamp sits (mm) */
+const stampBox = (s: LetterheadStamp) => (s === 'ceo'
+  ? { left: LAYOUT.ceoLeft, bottom: LAYOUT.ceoBottom, height: LAYOUT.ceoHeight, width: null as number | null }
+  : { left: LAYOUT.stampLeft, bottom: LAYOUT.stampBottom, height: LAYOUT.stampSize, width: LAYOUT.stampSize as number | null });
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const showDate = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
@@ -38,19 +47,23 @@ function cleanHtml(html: string): string {
 }
 
 interface Draft { refNo: string; date: string; html: string }
-const loadDraft = (): Draft | null => {
-  try { const d = localStorage.getItem(DRAFT_KEY); return d ? JSON.parse(d) : null; } catch { return null; }
+const loadDraft = (key: string): Draft | null => {
+  try { const d = localStorage.getItem(key); return d ? JSON.parse(d) : null; } catch { return null; }
 };
-const saveDraft = (d: Draft) => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch { /* storage unavailable */ } };
-const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* storage unavailable */ } };
+const saveDraft = (key: string, d: Draft) => { try { localStorage.setItem(key, JSON.stringify(d)); } catch { /* storage unavailable */ } };
+const clearDraft = (key: string) => { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } };
 
 /**
  * Letterhead: print the blank company letterhead, or type a letter on it and print that.
  * Long letters continue onto more pages, each with the letterhead.
  */
-const Letterhead: React.FC = () => {
-  const draft = useRef(loadDraft()).current;
-  const [typeOn, setTypeOn] = useState<boolean | null>(draft?.html ? true : null);
+const Letterhead: React.FC<{ stamp?: LetterheadStamp }> = ({ stamp = 'company' }) => {
+  const S = STAMPS[stamp];
+  const box = stampBox(stamp);
+  const DRAFT_KEY = S.draftKey;
+  const draft = useRef(loadDraft(DRAFT_KEY)).current;
+  // the CEO letterhead opens ready to type ("Yes" chosen); the company one asks first, unless a letter was left typed on it
+  const [typeOn, setTypeOn] = useState<boolean | null>(draft?.html || stamp === 'ceo' ? true : null);
   const [refNo, setRefNo] = useState(draft?.refNo ?? '');
   const [date, setDate] = useState(draft?.date ?? todayIso());
   const [isEmpty, setIsEmpty] = useState(!draft?.html);
@@ -65,8 +78,8 @@ const Letterhead: React.FC = () => {
     const html = editorRef.current?.innerHTML ?? '';
     const empty = !(editorRef.current?.innerText ?? '').trim();
     setIsEmpty(empty);
-    if (empty && !refNo.trim()) clearDraft(); // nothing typed: nothing to keep
-    else saveDraft({ refNo, date, html });
+    if (empty && !refNo.trim()) clearDraft(DRAFT_KEY); // nothing typed: nothing to keep
+    else saveDraft(DRAFT_KEY, { refNo, date, html });
   };
   useEffect(() => { if (typeOn) persist(); }, [refNo, date]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -79,7 +92,7 @@ const Letterhead: React.FC = () => {
 
   const startOver = () => {
     if (editorRef.current) editorRef.current.innerHTML = '';
-    setRefNo(''); setDate(todayIso()); setIsEmpty(true); clearDraft();
+    setRefNo(''); setDate(todayIso()); setIsEmpty(true); clearDraft(DRAFT_KEY);
   };
 
   const print = (withText: boolean) => {
@@ -100,14 +113,12 @@ const Letterhead: React.FC = () => {
       .page td{padding:0 ${L.side}mm}
       .page thead td{height:${L.bodyTop}mm}
       .page tfoot td{height:${L.bodyBottom}mm}
-      .stamp{position:fixed;left:${L.stampLeft}mm;bottom:${L.stampBottom}mm;width:${L.stampSize}mm;height:${L.stampSize}mm;opacity:.92}
-      .ceo-stamp{position:fixed;left:${L.ceoLeft}mm;bottom:${L.ceoBottom}mm;height:${L.ceoHeight}mm;width:auto;opacity:.92}
+      .stamp{position:fixed;left:${box.left}mm;bottom:${box.bottom}mm;height:${box.height}mm;width:${box.width == null ? 'auto' : box.width + 'mm'};opacity:.92}
       .text p{margin:0 0 8pt}.text ul,.text ol{margin:0 0 8pt;padding-left:22pt}
       @media screen{body{width:210mm;min-height:297mm;margin:0 auto;box-shadow:0 0 8px #999;position:relative}}
     </style></head><body>
       <img class="bg" src="${origin}${LETTERHEAD_IMG}" alt="">
-      <img class="stamp" src="${origin}${STAMP_IMG}" alt="">
-      <img class="ceo-stamp" src="${origin}${CEO_STAMP_IMG}" alt="">
+      <img class="stamp" src="${origin}${S.img}" alt="">
       ${withText && refNo.trim() ? `<div class="field" style="left:${L.refLeft}mm">${esc(refNo.trim())}</div>` : ''}
       ${withText && date ? `<div class="field" style="left:${L.dateLeft}mm">${esc(showDate(date))}</div>` : ''}
       <table class="page"><thead><tr><td></td></tr></thead>
@@ -132,7 +143,7 @@ const Letterhead: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Letterhead" subtitle="Print the company letterhead, blank or with your own text" breadcrumbs={[{ title: 'Documents' }]} />
+      <PageHeader title={S.title} subtitle={`Print the letterhead with the ${S.alt.toLowerCase()}, blank or with your own text`} breadcrumbs={[{ title: 'Documents' }, { title: 'Letterhead' }]} />
 
       <div className="card">
         <div className="card-body">
@@ -206,8 +217,7 @@ const Letterhead: React.FC = () => {
         <div className="card">
           <div className="card-body" style={{ overflowX: 'auto', background: '#eef0f3' }}>
             <div className="mx-auto shadow" style={{ position: 'relative', width: '210mm', minHeight: '297mm', background: `#fff url(${LETTERHEAD_IMG}) top left / 210mm 297mm no-repeat` }}>
-              <img src={STAMP_IMG} alt="Company stamp" style={{ position: 'absolute', left: `${L.stampLeft}mm`, top: `${297 - L.stampBottom - L.stampSize}mm`, width: `${L.stampSize}mm`, height: `${L.stampSize}mm`, opacity: 0.92, pointerEvents: 'none' }} />
-              <img src={CEO_STAMP_IMG} alt="CEO stamp" style={{ position: 'absolute', left: `${L.ceoLeft}mm`, top: `${297 - L.ceoBottom - L.ceoHeight}mm`, height: `${L.ceoHeight}mm`, width: 'auto', opacity: 0.92, pointerEvents: 'none' }} />
+              <img src={S.img} alt={S.alt} style={{ position: 'absolute', left: `${box.left}mm`, top: `${297 - box.bottom - box.height}mm`, height: `${box.height}mm`, width: box.width == null ? 'auto' : `${box.width}mm`, opacity: 0.92, pointerEvents: 'none' }} />
               {typeOn && (
                 <>
                   <input aria-label="Ref" style={fieldStyle(L.refLeft)} value={refNo} maxLength={40} onChange={(e) => setRefNo(e.target.value)} />

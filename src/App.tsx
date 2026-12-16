@@ -196,7 +196,10 @@ function App() {
           <Route path="/ledger-profit-loss" element={<LedgerProfitLoss />} />
           <Route path="/ledger-balance-sheet" element={<LedgerBalanceSheet />} />
           <Route path="/accounting-settings" element={<AccountingSettings />} />
-          <Route path="/letterhead" element={<Letterhead />} />
+          {/* one page, two letterheads; the key starts each fresh (its own draft) when switching between them */}
+          <Route path="/letterhead" element={<Letterhead key="company" stamp="company" />} />
+          <Route path="/letterhead/company" element={<Letterhead key="company" stamp="company" />} />
+          <Route path="/letterhead/ceo" element={<Letterhead key="ceo" stamp="ceo" />} />
           <Route path="/expense-category" element={<ExpenseCategory />} />
 
           {/* People */}

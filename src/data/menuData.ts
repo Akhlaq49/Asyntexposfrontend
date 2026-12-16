@@ -198,7 +198,16 @@ const menuData: MenuSection[] = [
   {
     header: 'Documents',
     items: [
-      { title: 'Letterhead', icon: 'ti-file-text', iconType: 'tabler', path: '/letterhead' },
+      {
+        // each letterhead prints one stamp only (bottom-left)
+        title: 'Letterhead',
+        icon: 'ti-file-text',
+        iconType: 'tabler',
+        children: [
+          { title: 'CEO Stamp Letterhead', path: '/letterhead/ceo' },
+          { title: 'Company Stamp Letterhead', path: '/letterhead/company' },
+        ],
+      },
     ],
   },
   {
