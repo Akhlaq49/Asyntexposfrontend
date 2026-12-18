@@ -15,6 +15,8 @@ import { useAuth } from '../../context/AuthContext';
 import QuotationProfitBox from '../../components/SALE/QuotationProfitBox';
 import SendForApprovalModal from '../../components/SALE/SendForApprovalModal';
 import { printQuotation as printQuotationDoc } from '../../utils/quotationPrint';
+import QuotationDraftsPanel from '../../components/SALE/QuotationDraftsPanel';
+import { draftService, mergeDrafts, QuotationPayload } from '../../utils/quotationDrafts';
 
 /* ---------- Types ---------- */
 interface QuotationItemDto {
@@ -195,6 +197,19 @@ const QuotationList: React.FC = () => {
   /** Sales > Drawing to Solution: what the estimate couldn't fill in (items with no inventory product) */
   const [estimateNote, setEstimateNote] = useState<DrawingEstimate['unlinked'] | null>(null);
 
+  /* ---- draft quotations: a new quotation is submitted as final (numbered now) or as a named draft (no number);
+     drafts are merged into one final quotation from the Draft Quotations tab ---- */
+  const [tab, setTab] = useState<'quotations' | 'drafts'>('quotations');
+  const [draftCount, setDraftCount] = useState<number | null>(null);
+  const [draftsRefresh, setDraftsRefresh] = useState(0);
+  /** the form holds these drafts: one opened (editId = it) or several merged (editId null); null = a normal quotation */
+  const [draftCtx, setDraftCtx] = useState<{ ids: number[]; editId: number | null; name: string } | null>(null);
+  const [draftAsk, setDraftAsk] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const [draftError, setDraftError] = useState('');
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [mergeNotes, setMergeNotes] = useState<string[]>([]);
+
   /** The product's description and model, shown and printed on quotations (instead of the SKU) */
   const productInfo = (productId: number) => {
     const p = products.find((x) => Number(x.id) === Number(productId));
@@ -223,6 +238,8 @@ const QuotationList: React.FC = () => {
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+  // open drafts, for the "Draft Quotations (n)" tab
+  useEffect(() => { draftService.list().then((l) => setDraftCount(l.length)).catch(() => setDraftCount(null)); }, [draftsRefresh]);
   useEffect(() => {
     if (!isAdmin) return;
     api.get<{ count: number }>('/quotation-approvals/pending-count').then((r) => setWaitingForMe(r.data.count)).catch(() => {});
@@ -364,6 +381,7 @@ const QuotationList: React.FC = () => {
     setPriceError('');
     setEditingId(null);
     setEstimateNote(null);
+    setDraftCtx(null); setMergeNotes([]); setSaveError('');
     setForm({ customerId: null, customerName: '', customerImage: '', productId: null, productName: '', productImage: '', reference: '', status: 'Pending', orderTax: 0, discount: 0, shipping: 0, installationCharges: 0, description: '', quotationDate: new Date().toISOString().slice(0, 10) });
     setItems([]);
     setTaxes([]);
@@ -407,6 +425,7 @@ const QuotationList: React.FC = () => {
   const openEditModal = async (q: QuotationDto, revise = false) => {
     setEstimateNote(null);
     setPriceError('');
+    setDraftCtx(null); setMergeNotes([]);
     // Fetch full detail with items
     try {
       const res = await api.get<QuotationDto>(`/quotations/${q.id}`);
@@ -436,6 +455,39 @@ const QuotationList: React.FC = () => {
     } catch { /* ignore */ }
   };
 
+  /** Draft Quotations: one draft opens as it was saved; several are merged into one new quotation (no number yet) */
+  const openDrafts = async (ids: number[]) => {
+    let details;
+    try { details = await Promise.all(ids.map((id) => draftService.get(id))); }
+    catch (err: any) { setNotice({ type: 'danger', text: err?.response?.data?.message || 'Could not open the draft.' }); return; }
+    const single = details.length === 1;
+    const merged = single ? { quotation: details[0].quotation, notes: [] as string[] } : mergeDrafts(details);
+    const p: QuotationPayload = merged.quotation;
+    openAddModal();
+    setDraftCtx({ ids, editId: single ? details[0].id : null, name: single ? details[0].name : '' });
+    setMergeNotes(merged.notes);
+    const lines = (p.items || []).map((i) => calcItem({
+      productId: i.productId, productName: i.productName, quantity: i.quantity, discountOn: (i.discount || 0) > 0,
+      purchasePrice: i.purchasePrice, discount: i.discount || 0, taxPercent: i.taxPercent || 0, taxAmount: 0, unitCost: 0, totalCost: 0,
+    }));
+    setItems(lines);
+    setForm((f) => ({
+      ...f, customerId: p.customerId ?? null, customerName: p.customerName || '', customerImage: p.customerImage || '',
+      productId: p.productId ?? null, productName: p.productName || '', productImage: p.productImage || '',
+      reference: '', status: p.status || 'Pending', discount: p.discount || 0, shipping: p.shipping || 0,
+      installationCharges: p.installationCharges || 0, description: p.description || '',
+      quotationDate: single && p.quotationDate ? p.quotationDate : new Date().toISOString().slice(0, 10),
+    }));
+    // taxes are worked out again on this quotation's own subtotal (merged drafts have a bigger one)
+    const base = Math.max(0, lines.reduce((s, l) => s + l.totalCost, 0) - (p.discount || 0));
+    setTaxes(cleanTaxes(p.taxes || [], base));
+    setDiscountOn((p.discount || 0) > 0);
+    setShippingOn((p.shipping || 0) > 0);
+    setQuotationTerms(p.termsContent?.trim() ? p.termsContent : null);
+    setCustomerSearchTerm(p.customerName || '');
+    setTab('quotations');
+  };
+
   /* ---- Detail modal --- */
   const openDetail = async (q: QuotationDto) => {
     try {
@@ -463,8 +515,63 @@ const QuotationList: React.FC = () => {
   };
 
   /** termsContent: undefined = leave the terms as they are; '' = standard terms; text = this quotation's own terms */
+  /** the form as it is posted (a quotation) or kept (a draft) */
+  const buildPayload = (termsContent: string | null | undefined): QuotationPayload => ({
+    termsContent,
+    reference: form.reference,
+    customerId: form.customerId, customerName: form.customerName, customerImage: form.customerImage || null,
+    productId: form.productId, productName: form.productName, productImage: form.productImage || null,
+    orderTax: taxAmount, discount: form.discount, shipping: form.shipping, installationCharges: form.installationCharges || 0,
+    taxes: cleanTaxes(taxes, taxBase),
+    grandTotal, status: form.status, description: form.description || null,
+    quotationDate: form.quotationDate,
+    items: items.map(i => ({
+      productId: i.productId, productName: i.productName, quantity: i.quantity,
+      purchasePrice: i.purchasePrice, discount: i.discount, taxPercent: i.taxPercent,
+      taxAmount: i.taxAmount, unitCost: i.unitCost, totalCost: i.totalCost,
+    })),
+  });
+
+  /** "Submit quotation as draft": ask for its name (an opened draft keeps its own) */
+  const askDraftName = () => {
+    if (items.length === 0) { setPriceError('Add at least one product before saving the draft.'); return; }
+    setPriceError(''); setDraftError('');
+    setDraftName(draftCtx?.name || '');
+    setDraftAsk(true);
+  };
+  const saveDraft = async () => {
+    const name = draftName.trim();
+    if (!name) { setDraftError('Give the draft a name.'); return; }
+    setSavingDraft(true); setDraftError('');
+    const payload = buildPayload(quotationTerms);   // the draft keeps its own terms (null = standard)
+    // merged drafts saved as one combined draft: the drafts it was made from are marked merged into it
+    const sources = draftCtx?.ids.filter((id) => id !== draftCtx.editId);
+    try {
+      if (draftCtx?.editId) await draftService.update(draftCtx.editId, name, payload, sources);
+      else await draftService.create(name, payload, sources);
+      setDraftAsk(false); setShowModal(false); setDraftCtx(null);
+      setNotice({ type: 'success', text: `Saved as draft "${name}". It has no quotation number yet - find it in Draft Quotations to merge it with the other floors' drafts into one final quotation.` });
+      setDraftsRefresh((n) => n + 1);
+    } catch (err: any) { setDraftError(err?.response?.data?.message || 'Could not save the draft.'); }
+    setSavingDraft(false);
+  };
+
   const saveQuotation = async (termsContent?: string) => {
     setSavingQuotation(true);
+    // a new quotation from drafts keeps the drafts' own terms when "No" (keep as they are) is chosen
+    const fromDrafts = !!draftCtx && !editingId && !reviseFromId;
+    if (fromDrafts) {
+      setSaveError('');
+      try {
+        const res = await draftService.finalize(draftCtx!.ids, buildPayload(termsContent === undefined ? quotationTerms : termsContent));
+        setShowModal(false); setTermsStep(null); setDraftCtx(null);
+        setNotice({ type: 'success', text: `Final quotation ${res.reference} made from ${res.merged.length > 1 ? `${res.merged.length} drafts (${res.merged.join(', ')})` : `the draft "${res.merged[0]}"`}. The draft${res.merged.length > 1 ? 's are' : ' is'} kept as history.` });
+        setDraftsRefresh((n) => n + 1);
+        fetchData();
+      } catch (err: any) { setSaveError(err?.response?.data?.message || 'Could not save the quotation.'); }
+      setSavingQuotation(false);
+      return;
+    }
     const payload = {
       termsContent,
       reference: form.reference,
@@ -637,7 +744,24 @@ const QuotationList: React.FC = () => {
           onDone={(text) => { setApprovalFor(null); setApprovalNotice(text); fetchData(); }} />
       )}
 
+      {/* ---- Quotations | Draft Quotations ---- */}
+      <ul className="nav nav-tabs mb-3">
+        <li className="nav-item">
+          <a href="#" className={`nav-link ${tab === 'quotations' ? 'active' : ''}`} onClick={e => { e.preventDefault(); setTab('quotations'); }}>
+            <i className="ti ti-file-invoice me-1"></i>Quotations
+          </a>
+        </li>
+        <li className="nav-item">
+          <a href="#" className={`nav-link ${tab === 'drafts' ? 'active' : ''}`} onClick={e => { e.preventDefault(); setTab('drafts'); }}>
+            <i className="ti ti-file-pencil me-1"></i>Draft Quotations{draftCount ? <span className="badge bg-warning text-dark ms-1">{draftCount}</span> : null}
+          </a>
+        </li>
+      </ul>
+
+      {tab === 'drafts' && <QuotationDraftsPanel onOpen={openDrafts} refreshKey={draftsRefresh} onCount={setDraftCount} />}
+
       {/* ---- Card ---- */}
+      {tab === 'quotations' && (<>
       <div className="card">
         <div className="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
           <div className="search-set">
@@ -843,6 +967,8 @@ const QuotationList: React.FC = () => {
           )}
         </div>
       </div>
+      <Pagination currentPage={currentPage} totalItems={filtered.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
+      </>)}
 
       {/* ===================== Add / Edit Modal ===================== */}
       {showModal && (
@@ -850,8 +976,10 @@ const QuotationList: React.FC = () => {
           <div className="modal-dialog modal-xl">
             <div className="modal-content">
               <div className="modal-header">
-                <h4 className="modal-title">{reviseFromId ? `New version ${form.reference}` : editingId ? t('quotations.edit_quotation') : t('quotations.add_quotation')}</h4>
+                <h4 className="modal-title">{reviseFromId ? `New version ${form.reference}` : editingId ? t('quotations.edit_quotation')
+                  : draftCtx?.editId ? `Draft: ${draftCtx.name}` : draftCtx ? `Final quotation from ${draftCtx.ids.length} drafts` : t('quotations.add_quotation')}</h4>
                 {reviseFromId && <small className="text-muted ms-3">{referenceOf(reviseFromId)} will be kept unchanged as history</small>}
+                {draftCtx && !draftCtx.editId && <small className="text-muted ms-3">The quotation number is given when you submit it as final</small>}
                 <button type="button" className="close" onClick={() => setShowModal(false)}><span>&times;</span></button>
               </div>
               <div className="card border-0 mb-0">
@@ -1103,11 +1231,52 @@ const QuotationList: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="modal-footer">
-                {priceError && <div className="alert alert-danger py-2 mb-0 me-auto price-error">{priceError}</div>}
-                <button type="button" className="btn btn-secondary me-2" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
-                <button type="button" className="btn btn-primary" onClick={askTerms}>{reviseFromId ? `Save version R${form.reference.split('_R').pop()}` : editingId ? t('common.update') : t('common.submit')}</button>
-              </div>
+              {mergeNotes.length > 0 && (
+                <div className="alert alert-warning mx-3 mb-0 py-2 small">
+                  <b>Check before submitting:</b>
+                  <ul className="mb-0 ps-3">{mergeNotes.map((n) => <li key={n}>{n}</li>)}</ul>
+                </div>
+              )}
+              {editingId || reviseFromId ? (
+                <div className="modal-footer">
+                  {priceError && <div className="alert alert-danger py-2 mb-0 me-auto price-error">{priceError}</div>}
+                  <button type="button" className="btn btn-secondary me-2" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
+                  <button type="button" className="btn btn-primary" onClick={askTerms}>{reviseFromId ? `Save version R${form.reference.split('_R').pop()}` : t('common.update')}</button>
+                </div>
+              ) : (
+                /* a new quotation: final (numbered now, stands alone) or draft (named, merged later with the other floors' drafts) */
+                <div className="modal-footer d-block">
+                  {priceError && <div className="alert alert-danger py-2 mb-2 price-error">{priceError}</div>}
+                  <div className="row g-2 align-items-stretch">
+                    <div className="col-md-6">
+                      <div className="border rounded p-2 h-100 d-flex flex-column">
+                        <button type="button" className="btn btn-primary w-100" onClick={askTerms}>
+                          <i className="ti ti-file-check me-1"></i>Submit quotation as final
+                        </button>
+                        <small className="text-muted mt-2">
+                          {draftCtx
+                            ? <>Makes {draftCtx.ids.length > 1 ? 'these drafts' : 'this draft'} one <b>final quotation</b> with its own quotation number (the next in the series). It is complete and stands alone: no other floor's quotation can be merged into it later. The draft{draftCtx.ids.length > 1 ? 's are' : ' is'} kept as history.</>
+                            : <>The quotation is <b>final</b>: it gets its quotation number now (the next in the series) and stands alone. No other floor's quotation can be merged into it later. Use this when this quotation is the whole job.</>}
+                        </small>
+                      </div>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="border rounded p-2 h-100 d-flex flex-column">
+                        <button type="button" className="btn btn-outline-primary w-100" onClick={askDraftName}>
+                          <i className="ti ti-file-pencil me-1"></i>Submit quotation as draft
+                        </button>
+                        <small className="text-muted mt-2">
+                          The quotation is saved as a <b>draft</b> with a name you give it, and <b>no quotation number</b> yet. Use this for one part of a job, e.g. one floor of a house:
+                          later, in <b>Draft Quotations</b>, tick the drafts of the same house and merge them into one final quotation, which then gets its number.
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-end mt-2">
+                    <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1161,6 +1330,36 @@ const QuotationList: React.FC = () => {
                   </div>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== Draft name (Submit quotation as draft) ===================== */}
+      {showModal && draftAsk && (
+        <div className="modal fade show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 1065 }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <form onSubmit={(e) => { e.preventDefault(); saveDraft(); }}>
+                <div className="modal-header">
+                  <h4 className="modal-title">{draftCtx?.editId ? 'Save draft quotation' : 'Submit quotation as draft'}</h4>
+                  <button type="button" className="btn-close" onClick={() => setDraftAsk(false)} disabled={savingDraft} />
+                </div>
+                <div className="modal-body">
+                  <label className="form-label fw-medium" htmlFor="draft-name">Name of this draft quotation</label>
+                  <input id="draft-name" className="form-control" autoFocus maxLength={200} placeholder="Ahmad house ground floor quotation"
+                    value={draftName} onChange={(e) => setDraftName(e.target.value)} />
+                  <small className="text-muted d-block mt-2">
+                    Name it so it is easy to find with the other parts of the same job (e.g. the house and the floor).
+                    It gets no quotation number now: it is listed in <b>Draft Quotations</b>, where you merge it with the other drafts into one final quotation.
+                  </small>
+                  {draftError && <div className="alert alert-danger py-2 mt-2 mb-0">{draftError}</div>}
+                </div>
+                <div className="modal-footer">
+                  <button type="button" className="btn btn-secondary" onClick={() => setDraftAsk(false)} disabled={savingDraft}>Back</button>
+                  <button type="submit" className="btn btn-primary" disabled={savingDraft || !draftName.trim()}>{savingDraft ? 'Saving...' : 'Save draft'}</button>
+                </div>
+              </form>
             </div>
           </div>
         </div>
@@ -1404,7 +1603,6 @@ const QuotationList: React.FC = () => {
 
 
       {/* ===================== Delete Modal ===================== */}
-      <Pagination currentPage={currentPage} totalItems={filtered.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
       <AdminDeleteModal show={showDeleteModal} onClose={() => { setShowDeleteModal(false); setDeleteId(null); }} onConfirm={confirmDelete} />
     </>
   );
