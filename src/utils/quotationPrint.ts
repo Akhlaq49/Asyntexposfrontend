@@ -1,4 +1,4 @@
-import api from '../services/api';
+import api, { mediaUrl } from '../services/api';
 import { printDocument, openPrintWindow, esc, printMoney } from './printDocument';
 import { loadTermsPrintHtml } from './termsConditions';
 
@@ -25,7 +25,7 @@ const BANK_DETAILS_HTML = `
     </div>`;
 
 /** product description / model, printed on the quotation (instead of the SKU) */
-interface PrintProductInfo { id: string | number; description?: string; model?: string }
+interface PrintProductInfo { id: string | number; description?: string; model?: string; images?: string[] | null }
 
 /**
  * One quotation as a customer document on the letterhead (used on Quotations and Staff Approvals).
@@ -43,7 +43,9 @@ export async function printQuotation(quotationId: number, products?: PrintProduc
   const list = products ?? await api.get<PrintProductInfo[]>('/products').then((r) => r.data).catch(() => []);
   const info = (productId: number) => {
     const p = list.find((x) => Number(x.id) === Number(productId));
-    return { description: (p?.description || '').trim(), model: (p?.model || '').trim() };
+    const img = p?.images?.find((x) => !!x);
+    // the print window is about:blank, so the picture needs a full address
+    return { description: (p?.description || '').trim(), model: (p?.model || '').trim(), image: img ? new URL(mediaUrl(img), window.location.origin).href : '' };
   };
   const termsHtml = await loadTermsPrintHtml(q.termsContent);
   const lines: PrintLine[] = q.items && q.items.length > 0 ? q.items
@@ -54,25 +56,29 @@ export async function printQuotation(quotationId: number, products?: PrintProduc
   const hasTax = lines.some((l) => l.taxPercent > 0);
   const hasDesc = lines.some((l) => info(l.productId).description);
   const hasModel = lines.some((l) => info(l.productId).model);
-  const labelCols = 4 + (hasDesc ? 1 : 0) + (hasModel ? 1 : 0) + (hasDiscount ? 1 : 0) + (hasTax ? 1 : 0);
+  const hasImage = lines.some((l) => info(l.productId).image);
+  // money cells carry no "Rs": the column headings say it (Unit price / Rs, Total / Rs, Grand total / Rs)
+  const amt = (n: number) => printMoney(n).replace(/^Rs\s*/, '');
+  const labelCols = 4 + (hasImage ? 1 : 0) + (hasDesc ? 1 : 0) + (hasModel ? 1 : 0) + (hasDiscount ? 1 : 0) + (hasTax ? 1 : 0);
   const rows = lines.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${esc(l.productName)}</td>
+    ${hasImage ? `<td class="c">${info(l.productId).image ? `<img src="${esc(info(l.productId).image)}" alt="" style="width:64px;height:64px;object-fit:contain">` : '-'}</td>` : ''}
     ${hasDesc ? `<td style="white-space:pre-line;font-size:12px">${esc(info(l.productId).description) || '-'}</td>` : ''}
     ${hasModel ? `<td>${esc(info(l.productId).model) || '-'}</td>` : ''}<td class="r">${l.quantity}</td>
-    <td class="r">${printMoney(l.purchasePrice)}</td>${hasDiscount ? `<td class="r">${l.discount ? printMoney(l.discount) : '-'}</td>` : ''}
-    ${hasTax ? `<td class="r">${l.taxPercent ? esc(l.taxPercent) + '%' : '-'}</td>` : ''}<td class="r">${printMoney(l.totalCost)}</td></tr>`).join('');
-  const extra = (label: string, v: number, minus = false) => (v ? `<tr><td colspan="${labelCols}" class="r">${label}</td><td class="r">${minus ? '- ' : ''}${printMoney(v)}</td></tr>` : '');
+    <td class="r">${amt(l.purchasePrice)}</td>${hasDiscount ? `<td class="r">${l.discount ? amt(l.discount) : '-'}</td>` : ''}
+    ${hasTax ? `<td class="r">${l.taxPercent ? esc(l.taxPercent) + '%' : '-'}</td>` : ''}<td class="r">${amt(l.totalCost)}</td></tr>`).join('');
+  const extra = (label: string, v: number, minus = false) => (v ? `<tr><td colspan="${labelCols}" class="r">${label}</td><td class="r">${minus ? '- ' : ''}${amt(v)}</td></tr>` : '');
   printDocument(`Quotation ${q.reference || q.id}`, 'QUOTATION', q.reference || `#${q.id}`, `
     <table class="info" style="margin-bottom:14px"><tbody>
       <tr><th>Customer</th><td>${esc(q.customerName)}</td><th>Date</th><td>${esc(q.quotationDate)}</td></tr>
       <tr><th>Address</th><td>${esc([q.customerAddress, q.customerCity].map((x) => (x || '').trim()).filter(Boolean).join(', ') || '-')}</td><th>Reference</th><td>${esc(q.reference || '-')}</td></tr>
       ${q.customerBuildingType || q.customerBuildingSpace || q.customerBuildingStage ? `<tr><th>House</th><td>${esc([q.customerBuildingType, q.customerBuildingSpace].map((x) => (x || '').trim()).filter(Boolean).join(', ') || '-')}</td><th>Condition</th><td>${esc(q.customerBuildingStage || '-')}</td></tr>` : ''}
     </tbody></table>
-    <table><thead><tr><th class="c" style="width:36px">#</th><th>Product</th>${hasDesc ? '<th>Description</th>' : ''}${hasModel ? '<th>Model</th>' : ''}<th class="r">Qty</th><th class="r">Unit price</th>${hasDiscount ? '<th class="r">Item discount<br><small>(per unit)</small></th>' : ''}${hasTax ? '<th class="r">Tax</th>' : ''}<th class="r">Total</th></tr></thead>
+    <table><thead><tr><th class="c" style="width:36px">#</th><th>Product</th>${hasImage ? '<th class="c" style="width:76px">Photo</th>' : ''}${hasDesc ? '<th>Description</th>' : ''}${hasModel ? '<th>Model</th>' : ''}<th class="r">Qty</th><th class="r">Unit price / Rs</th>${hasDiscount ? '<th class="r">Item discount / Rs<br><small>(per unit)</small></th>' : ''}${hasTax ? '<th class="r">Tax</th>' : ''}<th class="r">Total price / Rs</th></tr></thead>
       <tbody>${rows}</tbody>
       <tfoot>
-        <tr><td colspan="${labelCols}" class="r">Subtotal</td><td class="r">${printMoney(subTotal)}</td></tr>
+        <tr><td colspan="${labelCols}" class="r">Subtotal</td><td class="r">${amt(subTotal)}</td></tr>
         ${extra('Overall discount', q.discount, true)}${q.taxes && q.taxes.length > 0 ? q.taxes.map((tx) => extra(`${esc(tx.taxName)} (${tx.percent}%)`, tx.amount)).join('') : extra('Order tax', q.orderTax)}${extra('Shipping', q.shipping)}${extra('Installation, Testing and Commissioning', q.installationCharges || 0)}
-        <tr class="total"><th colspan="${labelCols}" class="r">Grand total</th><th class="r">${printMoney(q.grandTotal)}</th></tr>
+        <tr class="total"><th colspan="${labelCols}" class="r">Grand total / Rs</th><th class="r">${amt(q.grandTotal)}</th></tr>
       </tfoot></table>
     ${q.description ? `<p style="margin-top:14px"><strong>Note:</strong> ${esc(q.description)}</p>` : ''}
     ${termsHtml}

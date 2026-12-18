@@ -126,6 +126,9 @@ const QuotationList: React.FC = () => {
   const [quotations, setQuotations] = useState<QuotationDto[]>([]);
   const [taxes, setTaxes] = useState<AppliedTax[]>([]);
   const [discountOn, setDiscountOn] = useState(false);
+  /** overall discount typed as rupees or as a percent of the subtotal (only the rupee amount is saved) */
+  const [discountMode, setDiscountMode] = useState<'amount' | 'percent'>('amount');
+  const [discountPct, setDiscountPct] = useState('');
   const [shippingOn, setShippingOn] = useState(false);
   /* terms & conditions step on submit */
   const [quotationTerms, setQuotationTerms] = useState<string | null>(null);   // the quotation's own terms (null = standard)
@@ -355,6 +358,13 @@ const QuotationList: React.FC = () => {
   const taxBase = Math.max(0, itemsTotal - form.discount);   // taxes are worked out on the subtotal after discount
   const taxAmount = taxTotal(taxes);
   const grandTotal = Math.max(0, itemsTotal - form.discount + taxAmount + form.shipping + (form.installationCharges || 0));
+  // percent discount: the rupee amount follows the subtotal as items change
+  useEffect(() => {
+    if (!discountOn || discountMode !== 'percent') return;
+    const pct = Math.min(100, Math.max(0, parseFloat(discountPct) || 0));
+    const amount = Math.round((itemsTotal * pct) / 100);
+    setForm(f => (f.discount === amount ? f : { ...f, discount: amount }));
+  }, [discountOn, discountMode, discountPct, itemsTotal]);
 
   /* ---- Customer search: by name, phone number, building (type / size / condition) or location (address / city).
      Every word typed must match one of them, e.g. "ali dha" or "house lahore" or "0300 123". ---- */
@@ -385,7 +395,7 @@ const QuotationList: React.FC = () => {
     setForm({ customerId: null, customerName: '', customerImage: '', productId: null, productName: '', productImage: '', reference: '', status: 'Pending', orderTax: 0, discount: 0, shipping: 0, installationCharges: 0, description: '', quotationDate: new Date().toISOString().slice(0, 10) });
     setItems([]);
     setTaxes([]);
-    setDiscountOn(false);
+    setDiscountOn(false); setDiscountMode('amount'); setDiscountPct('');
     setShippingOn(false);
     setQuotationTerms(null);
     setReviseFromId(null);
@@ -446,7 +456,7 @@ const QuotationList: React.FC = () => {
         taxAmount: i.taxAmount, unitCost: i.unitCost, totalCost: i.totalCost,
       })));
       setTaxes(full.taxes || []);
-      setDiscountOn((full.discount || 0) > 0);
+      setDiscountOn((full.discount || 0) > 0); setDiscountMode('amount'); setDiscountPct('');
       setShippingOn((full.shipping || 0) > 0);
       setQuotationTerms(full.termsContent ?? null);
       setCustomerSearchTerm(full.customerName);
@@ -481,7 +491,7 @@ const QuotationList: React.FC = () => {
     // taxes are worked out again on this quotation's own subtotal (merged drafts have a bigger one)
     const base = Math.max(0, lines.reduce((s, l) => s + l.totalCost, 0) - (p.discount || 0));
     setTaxes(cleanTaxes(p.taxes || [], base));
-    setDiscountOn((p.discount || 0) > 0);
+    setDiscountOn((p.discount || 0) > 0); setDiscountMode('amount'); setDiscountPct('');
     setShippingOn((p.shipping || 0) > 0);
     setQuotationTerms(p.termsContent?.trim() ? p.termsContent : null);
     setCustomerSearchTerm(p.customerName || '');
@@ -1122,8 +1132,8 @@ const QuotationList: React.FC = () => {
                   <div className="row">
                     <div className="col-lg-4 col-sm-6 col-12">
                       <div className="mb-3">
-                        <label className="form-label" title="Rupees off the whole quotation">Overall Discount <small className="text-muted">(whole quotation, Rs)</small></label>
-                        {/* Apply discount? No = no discount; Yes = a whole-rupee amount (not a percentage) */}
+                        <label className="form-label" title="Off the whole quotation, in rupees or as a percent of the subtotal">Overall Discount <small className="text-muted">(whole quotation, Rs or %)</small></label>
+                        {/* Apply discount? No = no discount; Yes = whole rupees, or a percent of the subtotal worked out to rupees */}
                         <div className="d-flex align-items-center gap-3" style={{ minHeight: 38 }}>
                           <div className="form-check form-check-inline mb-0">
                             <input className="form-check-input" type="radio" id="disc-no" checked={!discountOn}
@@ -1134,7 +1144,19 @@ const QuotationList: React.FC = () => {
                             <input className="form-check-input" type="radio" id="disc-yes" checked={discountOn} onChange={() => setDiscountOn(true)} />
                             <label className="form-check-label" htmlFor="disc-yes">Yes</label>
                           </div>
-                          {discountOn && (
+                          {discountOn && discountMode === 'percent' && (
+                            <div className="input-group">
+                              <input type="number" min={0} max={100} step="any" inputMode="decimal" className="form-control" placeholder="e.g. 5" autoFocus
+                                value={discountPct}
+                                onKeyDown={e => { if (['e', 'E', '-', '+'].includes(e.key)) e.preventDefault(); }}
+                                onChange={e => {
+                                  const v = e.target.value;
+                                  setDiscountPct(v !== '' && parseFloat(v) > 100 ? '100' : v);
+                                }} />
+                              <span className="input-group-text">%</span>
+                            </div>
+                          )}
+                          {discountOn && discountMode === 'amount' && (
                             <div className="input-group">
                               <span className="input-group-text">Rs</span>
                               <input type="number" min={0} step={1} inputMode="numeric" className="form-control" placeholder="e.g. 500" autoFocus
@@ -1148,7 +1170,25 @@ const QuotationList: React.FC = () => {
                             </div>
                           )}
                         </div>
-                        {discountOn && <small className="text-muted">Whole rupees, up to the subtotal ({fmt(Math.floor(itemsTotal))}).</small>}
+                        {discountOn && (
+                          <div className="d-flex align-items-center gap-2 mt-1">
+                            <div className="btn-group btn-group-sm" role="group" aria-label="Discount in rupees or percent">
+                              <button type="button" className={`btn ${discountMode === 'amount' ? 'btn-primary' : 'btn-outline-primary'}`}
+                                onClick={() => setDiscountMode('amount')}>Rs</button>
+                              <button type="button" className={`btn ${discountMode === 'percent' ? 'btn-primary' : 'btn-outline-primary'}`}
+                                onClick={() => {
+                                  setDiscountMode('percent');
+                                  // start from the current amount as a percent of the subtotal
+                                  setDiscountPct(form.discount > 0 && itemsTotal > 0 ? String(Math.round((form.discount / itemsTotal) * 10000) / 100) : '');
+                                }}>%</button>
+                            </div>
+                            <small className="text-muted">
+                              {discountMode === 'percent'
+                                ? <>{discountPct || 0}% of the subtotal {fmt(itemsTotal)} = <b>{fmt(form.discount)}</b> off</>
+                                : <>Whole rupees, up to the subtotal ({fmt(Math.floor(itemsTotal))}).</>}
+                            </small>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="col-lg-4 col-sm-6 col-12">
