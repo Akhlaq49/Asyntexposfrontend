@@ -19,6 +19,7 @@ export const REPORT_FOOTER = {
   whatsappIcon: '/assets/img/report-footer-whatsapp.png',
   addressLines: ['Plaza # 24, Sector A, Phase 6', 'DHA Lahore Cant.'],
   whatsapp: '03115987579',
+  email: 'info@onetouchatm.net',
   color: '#669d22',
 };
 

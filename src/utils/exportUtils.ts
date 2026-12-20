@@ -161,10 +161,19 @@ export async function exportToPDF(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
     doc.text(REPORT_FOOTER.addressLines, 55, mid - 1.2, { lineHeightFactor: 1.15 });
-    doc.setFontSize(14);
-    const phoneX = pageWidth - 16;
-    doc.text(REPORT_FOOTER.whatsapp, phoneX, mid + 1.8, { align: 'right' });
-    if (fWhatsapp) doc.addImage(fWhatsapp.data, 'PNG', phoneX - doc.getTextWidth(REPORT_FOOTER.whatsapp) - 8, mid - 3, 6, 6);
+    // contact: WhatsApp number and business email, same size, icons in one column, text starting at the same x
+    doc.setFontSize(11);
+    const textX = pageWidth - 16 - Math.max(doc.getTextWidth(REPORT_FOOTER.whatsapp), doc.getTextWidth(REPORT_FOOTER.email));
+    const iconCx = textX - 4.5, line1 = mid - 2.6, line2 = mid + 2.6;   // centre of each line
+    doc.text(REPORT_FOOTER.whatsapp, textX, line1 + 1.4);
+    doc.text(REPORT_FOOTER.email, textX, line2 + 1.4);
+    if (fWhatsapp) doc.addImage(fWhatsapp.data, 'PNG', iconCx - 2.1, line1 - 2.1, 4.2, 4.2);
+    // envelope icon drawn in white, same width as the WhatsApp icon
+    const ew = 4.2, eh = 2.9, ex = iconCx - ew / 2, ey = line2 - eh / 2;
+    doc.setDrawColor(255, 255, 255);
+    doc.setLineWidth(0.3);
+    doc.rect(ex, ey, ew, eh);
+    doc.lines([[ew / 2, eh * 0.55], [ew / 2, -eh * 0.55]], ex, ey);
     doc.setTextColor(0, 0, 0);
   };
   drawLetterhead();

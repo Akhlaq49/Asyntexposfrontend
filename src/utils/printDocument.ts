@@ -51,8 +51,12 @@ export function printDocument(title: string, heading: string, subheading: string
     .ft{position:fixed;left:0;right:0;bottom:20px;height:50px;background:${REPORT_FOOTER.color};color:#fff;display:flex;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .ft .badge{width:88px;height:88px;margin-left:56px;flex:none}
     .ft .addr{display:flex;align-items:center;gap:8px;margin-left:24px;font-size:15px;line-height:1.2}
-    .ft .addr img,.ft .wa img{width:22px;height:22px}
-    .ft .wa{margin-left:auto;margin-right:56px;display:flex;align-items:center;gap:8px;font-size:20px}
+    .ft .addr img{width:22px;height:22px}
+    /* number and email: same size, icons in one column, text starting at the same point */
+    .ft .contact{margin-left:auto;margin-right:56px;display:grid;grid-template-columns:22px auto;column-gap:8px;row-gap:3px;align-items:center;font-size:15px;line-height:1.15}
+    .ft .wa,.ft .mail{display:contents}
+    .ft .contact img,.ft .contact svg{width:20px;height:20px;justify-self:center}
+    .ft .mail svg{height:15px}
     .lh .t{text-align:center}.lh .t h1{font-size:24px;letter-spacing:1px;margin:0}.lh .t div{font-size:15px;margin-top:4px}
     table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:6px 8px;vertical-align:top}
     th{background:#f2f2f2;text-align:left}.r{text-align:right}.c{text-align:center}
@@ -72,7 +76,10 @@ export function printDocument(title: string, heading: string, subheading: string
     <div class="ft">
       <img class="badge" src="${origin}${REPORT_FOOTER.badge}" alt="">
       <div class="addr"><img src="${origin}${REPORT_FOOTER.pinIcon}" alt=""><div>${REPORT_FOOTER.addressLines.map(esc).join('<br>')}</div></div>
-      <div class="wa"><img src="${origin}${REPORT_FOOTER.whatsappIcon}" alt="">${esc(REPORT_FOOTER.whatsapp)}</div>
+      <div class="contact">
+        <div class="wa"><img src="${origin}${REPORT_FOOTER.whatsappIcon}" alt="">${esc(REPORT_FOOTER.whatsapp)}</div>
+        <div class="mail"><svg viewBox="0 0 22 16" fill="none" stroke="#fff" stroke-width="1.8"><rect x="1" y="1" width="20" height="14" rx="1.5"/><path d="M1.5 1.8L11 9l9.5-7.2"/></svg>${esc(REPORT_FOOTER.email)}</div>
+      </div>
     </div>
     <script>
       // put the stamp on "Authorised signature"; else on the first signature line (the company's: Received by / Returned by)

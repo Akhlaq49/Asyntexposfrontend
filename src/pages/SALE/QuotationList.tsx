@@ -108,6 +108,8 @@ const blockNonDigits = (e: React.KeyboardEvent<HTMLInputElement>) => { if (['.',
 const wholeRupees = (raw: string) => { const d = raw.replace(/\D/g, ''); return d === '' ? 0 : parseInt(d, 10); };
 
 const fmt = (n: number) => `Rs ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** an amount without "Rs", for columns whose heading already says "/ Rs" (as on the printed quotation) */
+const amt = (n: number) => (n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* ======================== Component ======================== */
 const QuotationList: React.FC = () => {
@@ -129,6 +131,9 @@ const QuotationList: React.FC = () => {
   /** overall discount typed as rupees or as a percent of the subtotal (only the rupee amount is saved) */
   const [discountMode, setDiscountMode] = useState<'amount' | 'percent'>('amount');
   const [discountPct, setDiscountPct] = useState('');
+  /** installation, testing & commissioning typed as rupees or as a percent of the amount after the overall discount (only the rupee amount is saved) */
+  const [instMode, setInstMode] = useState<'amount' | 'percent'>('amount');
+  const [instPct, setInstPct] = useState('');
   const [shippingOn, setShippingOn] = useState(false);
   /* terms & conditions step on submit */
   const [quotationTerms, setQuotationTerms] = useState<string | null>(null);   // the quotation's own terms (null = standard)
@@ -216,7 +221,8 @@ const QuotationList: React.FC = () => {
   /** The product's description and model, shown and printed on quotations (instead of the SKU) */
   const productInfo = (productId: number) => {
     const p = products.find((x) => Number(x.id) === Number(productId));
-    return { description: (p?.description || '').trim(), model: (p?.model || '').trim() };
+    const img = p?.images?.find((x) => !!x);
+    return { description: (p?.description || '').trim(), model: (p?.model || '').trim(), image: img ? mediaUrl(img) : '' };
   };
 
   /* ---- Fetch ---- */
@@ -365,6 +371,14 @@ const QuotationList: React.FC = () => {
     const amount = Math.round((itemsTotal * pct) / 100);
     setForm(f => (f.discount === amount ? f : { ...f, discount: amount }));
   }, [discountOn, discountMode, discountPct, itemsTotal]);
+  // percent installation: worked out on the amount after the overall discount, and follows it as items or the discount change
+  const instBase = Math.max(0, itemsTotal - form.discount);
+  useEffect(() => {
+    if (instMode !== 'percent') return;
+    const pct = Math.max(0, parseFloat(instPct) || 0);
+    const amount = Math.round((instBase * pct) / 100);
+    setForm(f => ((f.installationCharges || 0) === amount ? f : { ...f, installationCharges: amount }));
+  }, [instMode, instPct, instBase]);
 
   /* ---- Customer search: by name, phone number, building (type / size / condition) or location (address / city).
      Every word typed must match one of them, e.g. "ali dha" or "house lahore" or "0300 123". ---- */
@@ -395,7 +409,7 @@ const QuotationList: React.FC = () => {
     setForm({ customerId: null, customerName: '', customerImage: '', productId: null, productName: '', productImage: '', reference: '', status: 'Pending', orderTax: 0, discount: 0, shipping: 0, installationCharges: 0, description: '', quotationDate: new Date().toISOString().slice(0, 10) });
     setItems([]);
     setTaxes([]);
-    setDiscountOn(false); setDiscountMode('amount'); setDiscountPct('');
+    setDiscountOn(false); setDiscountMode('amount'); setDiscountPct(''); setInstMode('amount'); setInstPct('');
     setShippingOn(false);
     setQuotationTerms(null);
     setReviseFromId(null);
@@ -417,6 +431,7 @@ const QuotationList: React.FC = () => {
       discount: 0, taxPercent: 0, taxAmount: 0, unitCost: p!.price, totalCost: p!.price * e.quantity,
     })));
     const first = found.find((f) => f.p)?.p;
+    setInstMode('amount'); setInstPct('');
     setForm((f) => ({ ...f, description: estimate.description, installationCharges: estimate.installation || 0,
       ...(first ? { productId: parseInt(first.id), productName: first.productName, productImage: first.images?.[0] || '' } : {}) }));
     // suggested but not in the inventory (not in the inventory, or the linked product was deleted): a line of
@@ -456,7 +471,7 @@ const QuotationList: React.FC = () => {
         taxAmount: i.taxAmount, unitCost: i.unitCost, totalCost: i.totalCost,
       })));
       setTaxes(full.taxes || []);
-      setDiscountOn((full.discount || 0) > 0); setDiscountMode('amount'); setDiscountPct('');
+      setDiscountOn((full.discount || 0) > 0); setDiscountMode('amount'); setDiscountPct(''); setInstMode('amount'); setInstPct('');
       setShippingOn((full.shipping || 0) > 0);
       setQuotationTerms(full.termsContent ?? null);
       setCustomerSearchTerm(full.customerName);
@@ -491,7 +506,7 @@ const QuotationList: React.FC = () => {
     // taxes are worked out again on this quotation's own subtotal (merged drafts have a bigger one)
     const base = Math.max(0, lines.reduce((s, l) => s + l.totalCost, 0) - (p.discount || 0));
     setTaxes(cleanTaxes(p.taxes || [], base));
-    setDiscountOn((p.discount || 0) > 0); setDiscountMode('amount'); setDiscountPct('');
+    setDiscountOn((p.discount || 0) > 0); setDiscountMode('amount'); setDiscountPct(''); setInstMode('amount'); setInstPct('');
     setShippingOn((p.shipping || 0) > 0);
     setQuotationTerms(p.termsContent?.trim() ? p.termsContent : null);
     setCustomerSearchTerm(p.customerName || '');
@@ -1245,13 +1260,40 @@ const QuotationList: React.FC = () => {
                     <div className="col-lg-6 col-md-8 col-12">
                       <div className="mb-3">
                         <label className="form-label">Installation, Testing and Commissioning</label>
-                        <div className="input-group">
-                          <span className="input-group-text">Rs</span>
-                          <input type="number" min={0} step={1} inputMode="numeric" className="form-control" placeholder="0"
-                            value={form.installationCharges || ''} onKeyDown={blockNonDigits}
-                            onChange={e => setForm({ ...form, installationCharges: wholeRupees(e.target.value) })} />
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="btn-group" role="group" aria-label="Installation in rupees or percent">
+                            <button type="button" className={`btn ${instMode === 'amount' ? 'btn-primary' : 'btn-outline-primary'}`}
+                              onClick={() => setInstMode('amount')}>Rs</button>
+                            <button type="button" className={`btn ${instMode === 'percent' ? 'btn-primary' : 'btn-outline-primary'}`}
+                              onClick={() => {
+                                setInstMode('percent');
+                                // start from the current amount as a percent of the amount after discount
+                                const cur = form.installationCharges || 0;
+                                setInstPct(cur > 0 && instBase > 0 ? String(Math.round((cur / instBase) * 10000) / 100) : '');
+                              }}>%</button>
+                          </div>
+                          {instMode === 'percent' ? (
+                            <div className="input-group">
+                              <input type="number" min={0} step="any" inputMode="decimal" className="form-control" placeholder="e.g. 5"
+                                value={instPct}
+                                onKeyDown={e => { if (['e', 'E', '-', '+'].includes(e.key)) e.preventDefault(); }}
+                                onChange={e => setInstPct(e.target.value)} />
+                              <span className="input-group-text">%</span>
+                            </div>
+                          ) : (
+                            <div className="input-group">
+                              <span className="input-group-text">Rs</span>
+                              <input type="number" min={0} step={1} inputMode="numeric" className="form-control" placeholder="0"
+                                value={form.installationCharges || ''} onKeyDown={blockNonDigits}
+                                onChange={e => setForm({ ...form, installationCharges: wholeRupees(e.target.value) })} />
+                            </div>
+                          )}
                         </div>
-                        <small className="text-muted">Whole rupees, added to the quotation total. Leave empty if not charged.</small>
+                        <small className="text-muted">
+                          {instMode === 'percent'
+                            ? <>{instPct || 0}% of {fmt(instBase)}{form.discount > 0 ? ' (subtotal after discount)' : ''} = <b>{fmt(form.installationCharges || 0)}</b>, added to the quotation total.</>
+                            : <>Whole rupees, added to the quotation total. Leave empty if not charged.</>}
+                        </small>
                       </div>
                     </div>
                   </div>
@@ -1457,7 +1499,7 @@ const QuotationList: React.FC = () => {
       {/* ===================== Detail Modal ===================== */}
       {showDetailModal && detailQuotation && (
         <div className="modal fade show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog modal-lg">
+          <div className="modal-dialog modal-xl">
             <div className="modal-content">
               <div className="modal-header">
                 <h4 className="modal-title">{t('quotations.quotation_detail')}</h4>
@@ -1485,55 +1527,71 @@ const QuotationList: React.FC = () => {
                 )}
                 {detailQuotation.description && <p className="mb-3"><strong>Note:</strong> {detailQuotation.description}</p>}
 
-                {detailQuotation.items.length > 0 && (
+                {(() => {
+                  // same columns and totals as the printed / downloaded quotation (utils/quotationPrint.ts);
+                  // an old quotation without lines shows its one product at the grand total, as the print does
+                  const its = detailQuotation.items.length > 0 ? detailQuotation.items
+                    : [{ id: 0, productId: detailQuotation.productId ?? 0, productName: detailQuotation.productName || '-', quantity: 1, purchasePrice: detailQuotation.grandTotal, discount: 0, taxPercent: 0, taxAmount: 0, unitCost: detailQuotation.grandTotal, totalCost: detailQuotation.grandTotal }];
+                  const hasImage = its.some(x => productInfo(x.productId).image);
+                  const hasDesc = its.some(x => productInfo(x.productId).description);
+                  const hasModel = its.some(x => productInfo(x.productId).model);
+                  const hasDisc = its.some(x => x.discount > 0);
+                  const hasTax = its.some(x => x.taxPercent > 0);
+                  const labelCols = 4 + (hasImage ? 1 : 0) + (hasDesc ? 1 : 0) + (hasModel ? 1 : 0) + (hasDisc ? 1 : 0) + (hasTax ? 1 : 0);
+                  const subTotal = its.reduce((sum, x) => sum + (x.totalCost || 0), 0);
+                  const extra = (label: string, v: number, minus = false) => v ? (
+                    <tr key={label}><td colSpan={labelCols} className="text-end">{label}</td><td className="text-end text-nowrap">{minus ? '- ' : ''}{amt(v)}</td></tr>
+                  ) : null;
+                  return (
                   <div className="table-responsive">
                     <table className="table table-bordered">
                       <thead>
                         <tr>
-                          <th>{t('quotations.product')}</th>
-                          {detailQuotation.items.some(i => productInfo(i.productId).description) && <th>Description</th>}
-                          {detailQuotation.items.some(i => productInfo(i.productId).model) && <th>Model</th>}
-                          <th>{t('quotations.qty')}</th>
-                          <th>{t('sales.purchase_price')}</th>
-                          {detailQuotation.items.some(i => i.discount > 0) && <th>Item discount (per unit)</th>}
-                          {detailQuotation.items.some(i => i.taxPercent > 0) && <th>{t('sales.tax_pct')}</th>}
-                          {detailQuotation.items.some(i => i.taxPercent > 0) && <th>{t('sales.tax_amount')}</th>}
-                          <th>{t('sales.unit_cost')}</th>
-                          <th>{t('sales.total_cost')}</th>
+                          <th className="text-center" style={{ width: 36 }}>#</th>
+                          <th>Product</th>
+                          {hasImage && <th className="text-center" style={{ width: 76 }}>Photo</th>}
+                          {hasDesc && <th>Description</th>}
+                          {hasModel && <th>Model</th>}
+                          <th className="text-end">Qty</th>
+                          <th className="text-end">Unit price / Rs</th>
+                          {hasDisc && <th className="text-end">Item discount / Rs<br /><small>(per unit)</small></th>}
+                          {hasTax && <th className="text-end">Tax</th>}
+                          <th className="text-end">Total price / Rs</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {detailQuotation.items.map(i => (
+                        {its.map((i, n) => (
                           <tr key={i.id}>
+                            <td className="text-center">{n + 1}</td>
                             <td>{i.productName}</td>
-                            {detailQuotation.items.some(x => productInfo(x.productId).description) && <td style={{ maxWidth: 260, whiteSpace: 'pre-line' }}><small>{productInfo(i.productId).description || '-'}</small></td>}
-                            {detailQuotation.items.some(x => productInfo(x.productId).model) && <td>{productInfo(i.productId).model || '-'}</td>}
-                            <td>{i.quantity}</td>
-                            <td>{fmt(i.purchasePrice)}</td>
-                            {detailQuotation.items.some(x => x.discount > 0) && <td>{fmt(i.discount)}</td>}
-                            {detailQuotation.items.some(x => x.taxPercent > 0) && <td>{i.taxPercent.toFixed(2)}%</td>}
-                            {detailQuotation.items.some(x => x.taxPercent > 0) && <td>{fmt(i.taxAmount)}</td>}
-                            <td>{fmt(i.unitCost)}</td>
-                            <td>{fmt(i.totalCost)}</td>
+                            {hasImage && <td className="text-center">{productInfo(i.productId).image
+                              ? <img src={productInfo(i.productId).image} alt="" style={{ width: 64, height: 64, objectFit: 'contain' }} /> : '-'}</td>}
+                            {hasDesc && <td style={{ maxWidth: 260, whiteSpace: 'pre-line' }}><small>{productInfo(i.productId).description || '-'}</small></td>}
+                            {hasModel && <td>{productInfo(i.productId).model || '-'}</td>}
+                            <td className="text-end">{i.quantity}</td>
+                            <td className="text-end text-nowrap">{amt(i.purchasePrice)}</td>
+                            {hasDisc && <td className="text-end">{i.discount ? amt(i.discount) : '-'}</td>}
+                            {hasTax && <td className="text-end">{i.taxPercent ? `${i.taxPercent}%` : '-'}</td>}
+                            <td className="text-end text-nowrap">{amt(i.totalCost)}</td>
                           </tr>
                         ))}
                       </tbody>
+                      <tfoot>
+                        <tr><td colSpan={labelCols} className="text-end">Subtotal</td><td className="text-end text-nowrap">{amt(subTotal)}</td></tr>
+                        {extra('Overall discount', detailQuotation.discount, true)}
+                        {detailQuotation.taxes && detailQuotation.taxes.length > 0
+                          ? detailQuotation.taxes.map(tx => extra(`${tx.taxName} (${tx.percent}%)`, tx.amount))
+                          : extra('Order tax', detailQuotation.orderTax)}
+                        {extra('Shipping', detailQuotation.shipping)}
+                        {extra('Installation, Testing and Commissioning', detailQuotation.installationCharges || 0)}
+                        <tr className="fs-5"><th colSpan={labelCols} className="text-end">Grand total / Rs</th><th className="text-end text-nowrap">{amt(detailQuotation.grandTotal)}</th></tr>
+                      </tfoot>
                     </table>
                   </div>
-                )}
+                  );
+                })()}
 
                 <div className="row mt-3">
-                  <div className="col-lg-6 ms-auto">
-                    <ul className="list-group">
-                      {detailQuotation.taxes && detailQuotation.taxes.length > 0
-                        ? detailQuotation.taxes.map((tx, n) => <li key={n} className="list-group-item d-flex justify-content-between"><span>{tx.taxName} ({tx.percent}%)</span><span>{fmt(tx.amount)}</span></li>)
-                        : detailQuotation.orderTax > 0 && <li className="list-group-item d-flex justify-content-between"><span>{t('quotations.order_tax')}</span><span>{fmt(detailQuotation.orderTax)}</span></li>}
-                      {detailQuotation.discount > 0 && <li className="list-group-item d-flex justify-content-between"><span>Overall discount</span><span>- {fmt(detailQuotation.discount)}</span></li>}
-                      {detailQuotation.shipping > 0 && <li className="list-group-item d-flex justify-content-between"><span>{t('quotations.shipping')}</span><span>{fmt(detailQuotation.shipping)}</span></li>}
-                      {(detailQuotation.installationCharges || 0) > 0 && <li className="list-group-item d-flex justify-content-between"><span>Installation, Testing and Commissioning</span><span>{fmt(detailQuotation.installationCharges || 0)}</span></li>}
-                      <li className="list-group-item d-flex justify-content-between"><strong>{t('common.grand_total')}</strong><strong>{fmt(detailQuotation.grandTotal)}</strong></li>
-                    </ul>
-                  </div>
                   {isAdmin && (
                     <div className="col-12 mt-3">
                       <QuotationProfitBox discount={detailQuotation.discount} installation={detailQuotation.installationCharges || 0} purchasePriceOf={purchasePriceOf}
