@@ -464,7 +464,7 @@ const PurchaseList: React.FC = () => {
               </a>
               <ul className="dropdown-menu dropdown-menu-end p-3">
                 <li><a className="dropdown-item rounded-1" href="#" onClick={e => { e.preventDefault(); setPaymentStatusFilter(''); }}>{t('common.all')}</a></li>
-                {['Paid', 'Unpaid', 'Partial', 'Overdue'].map(s => (
+                {['Paid', 'Unpaid', 'Partial', 'Overpaid'].map(s => (
                   <li key={s}><a className="dropdown-item rounded-1" href="#" onClick={e => { e.preventDefault(); setPaymentStatusFilter(s); }}>{s}</a></li>
                 ))}
               </ul>

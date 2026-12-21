@@ -126,6 +126,7 @@ const menuData: MenuSection[] = [
       { title: 'Purchases', icon: 'ti-shopping-bag', iconType: 'tabler', path: '/purchase-list' },
       { title: 'Purchase Order', icon: 'ti-file-invoice', iconType: 'tabler', path: '/purchase-orders' },
       { title: 'Purchase Return', icon: 'ti-file-upload', iconType: 'tabler', path: '/purchase-returns' },
+      { title: 'Supplier Payments', icon: 'ti-cash', iconType: 'tabler', path: '/supplier-payments' },
     ],
   },
   {

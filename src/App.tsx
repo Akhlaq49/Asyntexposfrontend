@@ -37,6 +37,7 @@ const POS = lazy(() => import('./pages/SALE/POS'))
 const PurchaseList = lazy(() => import('./pages/PRCH/PurchaseList'))
 const PurchaseOrders = lazy(() => import('./pages/PRCH/PurchaseOrders'))
 const PurchaseReturns = lazy(() => import('./pages/PRCH/PurchaseReturns'))
+const SupplierPayments = lazy(() => import('./pages/PRCH/SupplierPayments'))
 
 // Finance
 const ExpenseList = lazy(() => import('./pages/FINC/ExpenseList'))
@@ -173,6 +174,7 @@ function App() {
           <Route path="/purchase-list" element={<PurchaseList />} />
           <Route path="/purchase-orders" element={<PurchaseOrders />} />
           <Route path="/purchase-returns" element={<PurchaseReturns />} />
+          <Route path="/supplier-payments" element={<SupplierPayments />} />
 
           {/* Finance */}
           <Route path="/expense-list" element={<ExpenseList />} />

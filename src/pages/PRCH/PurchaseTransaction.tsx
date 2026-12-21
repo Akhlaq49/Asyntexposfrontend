@@ -585,7 +585,7 @@ const PurchaseTransaction: React.FC = () => {
                   <li><button className="dropdown-item rounded-1" onClick={() => { setPaymentStatusFilter('Paid'); setCurrentPage(1); }}>Paid</button></li>
                   <li><button className="dropdown-item rounded-1" onClick={() => { setPaymentStatusFilter('Unpaid'); setCurrentPage(1); }}>Unpaid</button></li>
                   <li><button className="dropdown-item rounded-1" onClick={() => { setPaymentStatusFilter('Partial'); setCurrentPage(1); }}>Partial</button></li>
-                  <li><button className="dropdown-item rounded-1" onClick={() => { setPaymentStatusFilter('Overdue'); setCurrentPage(1); }}>Overdue</button></li>
+                  <li><button className="dropdown-item rounded-1" onClick={() => { setPaymentStatusFilter('Overpaid'); setCurrentPage(1); }}>Overpaid</button></li>
                 </ul>
               </div>
             </div>
