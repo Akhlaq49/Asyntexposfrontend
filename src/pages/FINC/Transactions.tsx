@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import Pagination from '../../components/common/Pagination';
 import DateFilters, { DateFilterValue, EMPTY_DATE_FILTER, matchesDateFilter, describeDateFilter } from '../../components/common/DateFilters';
@@ -158,7 +157,7 @@ const Transactions: React.FC = () => {
                       <td>{t.reference || '-'}</td>
                       <td>
                         {t.document || '-'}
-                        {t.purchaseOrderNo && <div><small><Link to="/purchase-orders">{t.purchaseOrderNo}</Link></small></div>}
+                        {t.purchaseOrderNo && <div><small>{t.purchaseOrderNo}</small></div>}
                       </td>
                       <td>{t.party || '-'}</td>
                       <td>{t.method || '-'}</td>

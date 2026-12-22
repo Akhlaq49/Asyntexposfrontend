@@ -13,6 +13,10 @@
     "test:coverage": "vitest --coverage"
   },
   "dependencies": {
+    "@yume-chan/adb": "^2.6.4",
+    "@yume-chan/adb-credential-web": "^2.1.0",
+    "@yume-chan/adb-daemon-webusb": "^2.3.2",
+    "@yume-chan/stream-extra": "^2.6.1",
     "axios": "^1.7.9",
     "html2canvas": "^1.4.1",
     "i18next": "^25.8.13",

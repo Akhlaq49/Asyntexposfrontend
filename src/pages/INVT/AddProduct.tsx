@@ -11,6 +11,8 @@ import {
 import { useFieldVisibility } from '../../utils/useFieldVisibility';
 import { AppliedTax, cleanTaxes } from '../../components/common/TaxSelector';
 import BulkAddProducts from './BulkAddProducts';
+import MobileSpecsSection, { emptyMobileSpecsForm, mobileSpecsFormFromReading, mobileSpecsPayload } from '../../components/INVT/MobileSpecsSection';
+import type { MobileReading } from '../../services/INVT/usbDeviceService';
 
 const AddProduct: React.FC = () => {
   const navigate = useNavigate();
@@ -39,7 +41,7 @@ const AddProduct: React.FC = () => {
     unit: '',
     description: '',
     productType: 'single' as 'single' | 'variable',
-    quantity: '0', // new products start with 0 stock (stock usually arrives through purchase orders)
+    quantity: '0', // new products start with 0 stock (phones arrive through Mobile Stock In)
     price: '',
     taxType: '',
     tax: '',
@@ -48,6 +50,30 @@ const AddProduct: React.FC = () => {
     quantityAlert: '',
     warranty: '',
   });
+
+  // mobile phone specs (can be read from a phone connected over USB)
+  const [specs, setSpecs] = useState(emptyMobileSpecsForm());
+
+  /** A phone was read over USB: fill the product from it */
+  const fillFromPhone = (r: MobileReading) => {
+    setSpecs(mobileSpecsFormFromReading(r));
+    const brandValue = r.specs.brand.toLowerCase().replace(/\s+/g, '-');
+    if (brandValue && !brands.some((b) => b.value === brandValue)) {
+      setBrands((prev) => [...prev, { value: brandValue, label: r.specs.brand }]);
+    }
+    const phoneCategory = categories.find((c) => /mobile|phone/i.test(c.label));
+    setForm((prev) => ({
+      ...prev,
+      productName: r.specs.productName || prev.productName,
+      brand: brandValue || prev.brand,
+      model: r.specs.model || prev.model,
+      category: prev.category || phoneCategory?.value || prev.category,
+      quantity: '0',
+      description: prev.description || [r.specs.chipset, r.specs.ramGb && `${r.specs.ramGb}GB RAM`, r.specs.storageGb && `${r.specs.storageGb}GB storage`,
+        r.specs.displaySize, r.specs.rearCamera && `Rear ${r.specs.rearCamera}`, r.specs.batteryCapacityMah && `${r.specs.batteryCapacityMah} mAh`]
+        .filter(Boolean).join(' · '),
+    }));
+  };
 
   // Images state
   const [imageFiles, setImageFiles] = useState<File[]>([]);
@@ -167,7 +193,8 @@ const AddProduct: React.FC = () => {
     try {
       await createProduct({
         ...form,
-        quantity: Math.max(0, Math.floor(Number(form.quantity) || 0)),
+        // a phone's stock comes from Mobile Stock In (one unit per serial / IMEI)
+        quantity: specs.isMobileDevice ? 0 : Math.max(0, Math.floor(Number(form.quantity) || 0)),
         price: Number(form.price) || 0,
         discountType: discountOn ? (form.discountType || 'fixed') : '',
         discountValue: discountOn ? Number(form.discountValue) || 0 : 0,
@@ -175,6 +202,7 @@ const AddProduct: React.FC = () => {
         // taxes go as a JSON list; the backend works out the amounts on the price
         taxesJson: JSON.stringify(cleanTaxes(taxes, Number(form.price) || 0)),
         images: imageFiles,
+        ...mobileSpecsPayload(specs),
       });
 
       // Opening stock (quantity × price) is recorded as a purchase by the backend
@@ -363,7 +391,7 @@ const AddProduct: React.FC = () => {
                         <div className="col-sm-6 col-12">
                           <div className="mb-3">
                             <label className="form-label">Model</label>
-                            <input type="text" className="form-control" name="model" maxLength={150} placeholder="e.g. 1 Gang Matrix" value={form.model} onChange={handleChange} />
+                            <input type="text" className="form-control" name="model" maxLength={150} placeholder="e.g. V2310, SM-S918B" value={form.model} onChange={handleChange} />
                           </div>
                         </div>
                         )}
@@ -392,6 +420,9 @@ const AddProduct: React.FC = () => {
               )}
             </div>
 
+            {/* === Mobile phone specs (read from a connected phone) === */}
+            <MobileSpecsSection value={specs} onChange={setSpecs} onReadPhone={fillFromPhone} />
+
             {/* === Section 2: Pricing & Stocks === */}
             <div className="accordion-item border mb-4">
               <h2 className="accordion-header">
@@ -415,7 +446,7 @@ const AddProduct: React.FC = () => {
                     {(
                       <div className="single-product">
                         <div className="row">
-                          {isVisible('quantity') && (
+                          {isVisible('quantity') && !specs.isMobileDevice && (
                           <div className="col-lg-4 col-sm-6 col-12">
                             <div className="mb-3">
                               <label className="form-label">Quantity</label>

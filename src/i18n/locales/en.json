@@ -429,6 +429,8 @@
     "discount_plan": "Discount Plan",
     "purchases": "Purchases",
     "purchase_order": "Purchase Order",
+    "mobile_stock_in": "Mobile Stock In",
+    "mobile_units": "Phones (IMEI)",
     "purchase_return": "Purchase Return",
     "finance_accounts": "Finance",
     "expenses": "Expenses",

@@ -12,6 +12,8 @@ import {
 } from '../../services/INVT/productService';
 import { useFieldVisibility } from '../../utils/useFieldVisibility';
 import { AppliedTax, cleanTaxes } from '../../components/common/TaxSelector';
+import MobileSpecsSection, { emptyMobileSpecsForm, mobileSpecsFormFrom, mobileSpecsFormFromReading, mobileSpecsPayload } from '../../components/INVT/MobileSpecsSection';
+import type { MobileReading } from '../../services/INVT/usbDeviceService';
 
 const EditProduct: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -53,6 +55,14 @@ const EditProduct: React.FC = () => {
   });
 
   // Images state
+  // mobile phone specs (can be read from a phone connected over USB)
+  const [specs, setSpecs] = useState(emptyMobileSpecsForm());
+  const [unitsInStock, setUnitsInStock] = useState<number | undefined>(undefined);
+  const fillFromPhone = (r: MobileReading) => {
+    setSpecs(mobileSpecsFormFromReading(r));
+    setForm((prev) => ({ ...prev, model: prev.model || r.specs.model }));
+  };
+
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   // Existing images from server
@@ -118,6 +128,9 @@ const EditProduct: React.FC = () => {
           quantityAlert: product.quantityAlert?.toString() || '',
           warranty: product.warranty || '',
         });
+
+        setSpecs(mobileSpecsFormFrom(product));
+        setUnitsInStock(product.isMobileDevice ? product.unitsInStock ?? 0 : undefined);
 
         // Set existing images
         if (product.images && product.images.length > 0) {
@@ -223,6 +236,7 @@ const EditProduct: React.FC = () => {
         // taxes go as a JSON list; the backend works out the amounts on the price
         taxesJson: JSON.stringify(cleanTaxes(taxes, Number(form.price) || 0)),
         images: imageFiles,
+        ...mobileSpecsPayload(specs),
       });
       setSuccess(true);
       setTimeout(() => navigate('/product-list'), 1500);
@@ -442,6 +456,9 @@ const EditProduct: React.FC = () => {
               )}
             </div>
 
+            {/* === Mobile phone specs (read from a connected phone) === */}
+            <MobileSpecsSection value={specs} onChange={setSpecs} onReadPhone={fillFromPhone} unitsInStock={unitsInStock} />
+
             {/* === Section 2: Pricing & Stocks === */}
             <div className="accordion-item border mb-4">
               <h2 className="accordion-header">
@@ -469,7 +486,8 @@ const EditProduct: React.FC = () => {
                           <div className="col-lg-4 col-sm-6 col-12">
                             <div className="mb-3">
                               <label className="form-label">Quantity</label>
-                              <input type="number" min={0} step={1} className="form-control" name="quantity" placeholder="0" value={form.quantity} onChange={handleChange} />
+                              {/* a phone's stock is its units (Mobile Stock In / sales): not typed in */}
+                              <input type="number" min={0} step={1} className="form-control" name="quantity" placeholder="0" value={form.quantity} onChange={handleChange} disabled={specs.isMobileDevice} title={specs.isMobileDevice ? 'Phones are added with Mobile Stock In' : undefined} />
                             </div>
                           </div>
                           )}

@@ -26,9 +26,42 @@ interface ProductPayload {
   warranty: string;
   // Images
   images: File[];
+  // Mobile phone specs (read from a connected phone, or typed in)
+  isMobileDevice?: boolean;
+  ramGb?: number | null;
+  storageGb?: number | null;
+  chipset?: string;
+  cpuCores?: number | null;
+  operatingSystem?: string;
+  displaySize?: string;
+  displayResolution?: string;
+  refreshRateHz?: number | null;
+  rearCamera?: string;
+  frontCamera?: string;
+  batteryCapacityMah?: number | null;
+  network?: string;
 }
 
-export interface ProductResponse {
+/** Mobile phone specs of a product (backend Product: IsMobileDevice, RamGb ...) */
+export interface ProductMobileSpecs {
+  isMobileDevice: boolean;
+  ramGb?: number | null;
+  storageGb?: number | null;
+  chipset?: string;
+  cpuCores?: number | null;
+  operatingSystem?: string;
+  displaySize?: string;
+  displayResolution?: string;
+  refreshRateHz?: number | null;
+  rearCamera?: string;
+  frontCamera?: string;
+  batteryCapacityMah?: number | null;
+  network?: string;
+  /** phones of this product in stock (each with its serial / IMEI) */
+  unitsInStock?: number;
+}
+
+export interface ProductResponse extends Partial<ProductMobileSpecs> {
   id: string;
   productName: string;
   slug: string;
@@ -74,7 +107,8 @@ export const createProduct = async (data: ProductPayload): Promise<ProductRespon
 
   // Append all text fields
   Object.entries(data).forEach(([key, value]) => {
-    if (key !== 'images') {
+    // blank optional numbers are left out (the API reads a missing value as "none")
+    if (key !== 'images' && value !== null && value !== undefined) {
       formData.append(key, String(value));
     }
   });
@@ -105,7 +139,8 @@ export const getProductById = async (id: string): Promise<ProductResponse> => {
 export const updateProduct = async (id: string, data: Partial<ProductPayload>): Promise<ProductResponse> => {
   const formData = new FormData();
   Object.entries(data).forEach(([key, value]) => {
-    if (key !== 'images') {
+    // blank optional numbers are left out (the API reads a missing value as "none")
+    if (key !== 'images' && value !== null && value !== undefined) {
       formData.append(key, String(value));
     }
   });

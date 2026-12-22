@@ -7,3 +7,6 @@ coverage/
 
 # TypeScript incremental build cache (rewritten on every build)
 *.tsbuildinfo
+
+# Phone Reader installer (big binary): built by UsbMobileDeviceInfo/installer/Build-PhoneReaderPackage.ps1 -CopyTo public/downloads
+public/downloads/*.exe

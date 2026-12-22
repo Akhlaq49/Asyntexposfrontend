@@ -5,7 +5,7 @@ import AdminDeleteModal from '../../components/common/AdminDeleteModal';
 import ExportButtons from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPDF } from '../../utils/exportUtils';
 import { printReport } from '../../utils/printReport';
-import { PAYMENT_METHODS, apiError } from '../../services/PRCH/purchaseOrderService';
+import { PAYMENT_METHODS, apiError } from '../../services/PRCH/purchasePaymentService';
 import {
   SupplierBalance, SupplierAccount, getSupplierBalances, getSupplierAccount, payOnAccount, applySupplierAdvance, voidSupplierPayment,
 } from '../../services/PRCH/supplierPaymentService';

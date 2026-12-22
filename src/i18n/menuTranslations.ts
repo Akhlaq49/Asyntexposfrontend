@@ -82,7 +82,8 @@ const menuTitleToKey: Record<string, string> = {
   'Discount Plan': 'menu.discount_plan',
 
   // Purchases
-  'Purchase Order': 'menu.purchase_order',
+  'Mobile Stock In': 'menu.mobile_stock_in',
+  'Phones (IMEI)': 'menu.mobile_units',
   'Purchase Return': 'menu.purchase_return',
 
   // Finance

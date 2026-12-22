@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { addPurchasePayment, PurchasePayment, PAYMENT_METHODS } from '../../services/PRCH/purchaseOrderService';
+import { addPurchasePayment, PurchasePayment, PAYMENT_METHODS } from '../../services/PRCH/purchasePaymentService';
 
 interface PaymentsResult { purchaseId: number; reference: string; total: number; paid: number; due: number; paymentStatus: string; payments: PurchasePayment[] }
 

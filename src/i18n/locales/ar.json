@@ -396,6 +396,8 @@
     "discount_plan": "خطة الخصم",
     "purchases": "المشتريات",
     "purchase_order": "أمر الشراء",
+    "mobile_stock_in": "إدخال مخزون الجوال",
+    "mobile_units": "الهواتف (IMEI)",
     "purchase_return": "مرتجعات المشتريات",
     "finance_accounts": "المالية",
     "expenses": "المصروفات",

@@ -423,7 +423,10 @@ const PurchaseList: React.FC = () => {
             <h6>{t('purchases.subtitle')}</h6>
           </div>
         </div>
-        {/* no "Add Purchase" here: stock is bought through Purchase Orders (receiving one creates the purchase) */}
+        {/* stock is bought by connecting each phone over USB (Mobile Stock In creates the purchase) */}
+        <div className="page-btn">
+          <Link to="/mobile-stock-in" className="btn btn-primary"><i className="ti ti-device-mobile-plus me-1"></i>Mobile Stock In</Link>
+        </div>
       </div>
 
       {/* ---- Card ---- */}
@@ -513,8 +516,13 @@ const PurchaseList: React.FC = () => {
                       <td>
                         {purchase.reference}
                         {purchase.purchaseOrderId && (
-                          <Link to="/purchase-orders" className="badge bg-info-transparent text-info ms-1" title="Received against a purchase order - manage it from Purchase Orders">
+                          <span className="badge bg-info-transparent text-info ms-1" title="Received against a purchase order (no longer used)">
                             from {purchase.supplierRef || 'PO'}
+                          </span>
+                        )}
+                        {(purchase.mobileUnits ?? 0) > 0 && (
+                          <Link to="/mobile-units" className="badge bg-primary-transparent text-primary ms-1" title="Phones received with Mobile Stock In">
+                            <i className="ti ti-device-mobile me-1"></i>{purchase.mobileUnits} phone(s)
                           </Link>
                         )}
                       </td>
@@ -540,17 +548,20 @@ const PurchaseList: React.FC = () => {
                         )}
                         <a href="#" className="btn btn-sm btn-outline-dark me-2 btn-action" title="Print purchase" onClick={e => { e.preventDefault(); printPurchase(purchase); }}>Print</a>
                         {purchase.purchaseOrderId ? (
-                          <Link to="/purchase-orders" className="btn btn-sm btn-outline-secondary btn-action" title="Managed from Purchase Orders">Purchase Order</Link>
+                          <span className="btn btn-sm btn-outline-secondary btn-action disabled" title="Received against a purchase order (no longer used)">Purchase Order</span>
                         ) : (<>
                         <a className="action-set" href="#" data-bs-toggle="dropdown" aria-expanded="false">
                           <i className="fa fa-ellipsis-v" aria-hidden="true"></i>
                         </a>
                         <ul className="dropdown-menu">
+                          {/* phones received with Mobile Stock In: one line per serial / IMEI, so no editing */}
+                          {!(purchase.mobileUnits ?? 0) && (
                           <li>
                             <a className="dropdown-item" href="#" onClick={e => { e.preventDefault(); handleEditPurchase(purchase); }}>
                               <i data-feather="edit" className="info-img"></i>{t('purchases.edit_purchase')}
                             </a>
                           </li>
+                          )}
                           <li>
                             <a className="dropdown-item mb-0" href="#" onClick={e => { e.preventDefault(); handleDeletePurchase(purchase.id); }}>
                               <i data-feather="trash-2" className="info-img"></i>{t('purchases.delete_purchase')}

@@ -10,7 +10,7 @@ import { usePagination } from '../../utils/usePagination';
 import { exportToExcel, exportToPDF } from '../../utils/exportUtils';
 import { printReport } from '../../utils/printReport';
 import { printDocument, esc, printMoney } from '../../utils/printDocument';
-import { PAYMENT_METHODS } from '../../services/PRCH/purchaseOrderService';
+import { PAYMENT_METHODS } from '../../services/PRCH/purchasePaymentService';
 
 interface ReturnItem { id: number; purchaseItemId: number; productId?: number | null; productName: string; quantity: number; unitCost: number; total: number }
 interface ReturnRefund { id: number; amount: number; method: string; reference?: string | null; date: string; notes?: string | null; createdBy?: string | null }

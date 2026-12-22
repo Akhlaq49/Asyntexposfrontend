@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import AdminDeleteModal from '../../components/common/AdminDeleteModal';
-import { PAYMENT_METHODS } from '../../services/PRCH/purchaseOrderService';
+import { PAYMENT_METHODS } from '../../services/PRCH/purchasePaymentService';
 
 interface Entry { id: number; type: string; typeLabel: string; direction?: 'In' | 'Out' | null; name: string; amount: number; method: string; date: string; reference?: string | null; notes?: string | null; createdBy?: string | null }
 interface Balance { name: string; balance: number }

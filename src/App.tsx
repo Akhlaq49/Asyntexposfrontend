@@ -35,7 +35,8 @@ const POS = lazy(() => import('./pages/SALE/POS'))
 
 // Purchases
 const PurchaseList = lazy(() => import('./pages/PRCH/PurchaseList'))
-const PurchaseOrders = lazy(() => import('./pages/PRCH/PurchaseOrders'))
+const MobileStockIn = lazy(() => import('./pages/INVT/MobileStockIn'))
+const MobileUnits = lazy(() => import('./pages/INVT/MobileUnits'))
 const PurchaseReturns = lazy(() => import('./pages/PRCH/PurchaseReturns'))
 const SupplierPayments = lazy(() => import('./pages/PRCH/SupplierPayments'))
 
@@ -172,7 +173,10 @@ function App() {
 
           {/* Purchases */}
           <Route path="/purchase-list" element={<PurchaseList />} />
-          <Route path="/purchase-orders" element={<PurchaseOrders />} />
+          {/* purchase orders are gone: phones are received by connecting them over USB */}
+          <Route path="/purchase-orders" element={<Navigate to="/mobile-stock-in" replace />} />
+          <Route path="/mobile-stock-in" element={<MobileStockIn />} />
+          <Route path="/mobile-units" element={<MobileUnits />} />
           <Route path="/purchase-returns" element={<PurchaseReturns />} />
           <Route path="/supplier-payments" element={<SupplierPayments />} />
 

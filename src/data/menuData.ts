@@ -124,7 +124,8 @@ const menuData: MenuSection[] = [
     header: 'Purchases',
     items: [
       { title: 'Purchases', icon: 'ti-shopping-bag', iconType: 'tabler', path: '/purchase-list' },
-      { title: 'Purchase Order', icon: 'ti-file-invoice', iconType: 'tabler', path: '/purchase-orders' },
+      // stock is bought by connecting each phone over USB (replaces purchase orders / quotations)
+      { title: 'Mobile Stock In', icon: 'ti-device-mobile-plus', iconType: 'tabler', path: '/mobile-stock-in' },
       { title: 'Purchase Return', icon: 'ti-file-upload', iconType: 'tabler', path: '/purchase-returns' },
       { title: 'Supplier Payments', icon: 'ti-cash', iconType: 'tabler', path: '/supplier-payments' },
     ],
@@ -141,6 +142,8 @@ const menuData: MenuSection[] = [
     items: [
       { title: 'Products', icon: 'box', iconType: 'feather', path: '/product-list' },
       { title: 'Create Product', icon: 'ti-table-plus', iconType: 'tabler', path: '/add-product' },
+      // every phone in stock / sold / returned, by serial and IMEI
+      { title: 'Phones (IMEI)', icon: 'ti-device-mobile', iconType: 'tabler', path: '/mobile-units' },
       { title: 'Category', icon: 'ti-list-details', iconType: 'tabler', path: '/category-list' },
       { title: 'Brands', icon: 'ti-triangles', iconType: 'tabler', path: '/brand-list' },
       { title: 'Units', icon: 'ti-brand-unity', iconType: 'tabler', path: '/units' },

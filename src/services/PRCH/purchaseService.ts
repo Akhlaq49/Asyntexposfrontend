@@ -30,6 +30,8 @@ export interface Purchase {
   notes?: string;
   /** set when created by receiving a purchase order (read-only here) */
   purchaseOrderId?: number | null;
+  /** phones received with Mobile Stock In on this purchase (0 = ordinary purchase) */
+  mobileUnits?: number;
   items?: PurchaseItem[];
   createdAt: string;
   updatedAt: string;
