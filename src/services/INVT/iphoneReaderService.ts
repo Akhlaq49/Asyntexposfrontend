@@ -96,6 +96,31 @@ export async function pairReader(timeoutMs = 3000): Promise<boolean> {
   return true;
 }
 
+/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones) */
+export const LATEST_READER_VERSION = '1.1.0';
+
+/** True when version a is older than version b ("1.0.0" < "1.1.0") */
+export const isOlderVersion = (a: string, b: string) => {
+  const pa = a.split('.').map((x) => parseInt(x, 10) || 0);
+  const pb = b.split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) < (pb[i] ?? 0);
+  }
+  return false;
+};
+
+/** Version of the reader running on this computer, or null when it does not answer */
+export async function readerVersion(timeoutMs = 3000): Promise<string | null> {
+  try {
+    const res = await send('/api/pair', 'GET', timeoutMs, false);
+    if (!res.ok) return null;
+    const { version } = (await res.json()) as { version?: string };
+    return version || null;
+  } catch {
+    return null;
+  }
+}
+
 async function call<T>(path: string, method: 'GET' | 'POST' = 'GET', timeoutMs = 20_000): Promise<T> {
   let res = await send(path, method, timeoutMs, true);
   // installed again since this browser paired (new key): pair again once

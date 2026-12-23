@@ -63,8 +63,8 @@ const MobileUnits: React.FC = () => {
         ].map((c) => (
           <div className="col-md-4" key={c.label}>
             <div className="card border mb-0"><div className="card-body d-flex align-items-center">
-              <i className={`ti ${c.icon} fs-2 text-primary me-3`}></i>
-              <div><div className="text-muted small">{c.label}</div><div className="fw-bold fs-5">{c.value}</div></div>
+              <span className="avatar avatar-lg bg-primary-transparent text-primary me-3"><i className={`ti ${c.icon}`} style={{ fontSize: 22 }} /></span>
+              <div><p className="mb-1 text-muted">{c.label}</p><h5 className="mb-0 fw-bold">{c.value}</h5></div>
             </div></div>
           </div>
         ))}

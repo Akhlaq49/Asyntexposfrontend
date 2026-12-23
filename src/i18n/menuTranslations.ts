@@ -83,7 +83,9 @@ const menuTitleToKey: Record<string, string> = {
 
   // Purchases
   'Mobile Stock In': 'menu.mobile_stock_in',
+  'Accessories Stock In': 'menu.accessory_stock_in',
   'Phones (IMEI)': 'menu.mobile_units',
+  'Website Products': 'menu.website_products',
   'Purchase Return': 'menu.purchase_return',
 
   // Finance

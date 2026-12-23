@@ -81,6 +81,8 @@ export interface ProductResponse extends Partial<ProductMobileSpecs> {
   price: number;
   /** what the company pays for it (Inventory > Purchase Prices) */
   purchasePrice?: number;
+  /** false while the purchase price is only a guess (no purchase yet) */
+  purchasePriceSet?: boolean;
   taxType: string;
   tax: string;
   taxes?: import('../../components/common/TaxSelector').AppliedTax[];

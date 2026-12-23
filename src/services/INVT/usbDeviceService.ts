@@ -47,6 +47,8 @@ export interface UsbDeviceDetails {
     buildNumber: InfoValue<string>;
     securityPatchLevel: InfoValue<string>;
     imei: InfoValue<string>;
+    /** second IMEI of a dual-SIM phone (older readers do not send it) */
+    imei2?: InfoValue<string>;
   };
   hardware: Section<{
     cpuModel: InfoValue<string>;
@@ -120,6 +122,8 @@ export interface MobileReading {
   specs: MobileSpecs;
   serialNumber: string;
   imei: string;
+  /** second IMEI (dual SIM), '' when there is none */
+  imei2: string;
   osVersion: string;
   buildNumber: string;
   securityPatch: string;
@@ -224,6 +228,7 @@ export const readingFromDevice = (d: UsbDeviceDetails): MobileReading => {
 
   const serialNumber = sv(id.serialNumber);
   const imei = sv(id.imei);
+  const imei2 = sv(id.imei2);
   const health = v(bat?.capacityHealthPercent);
   const missing: string[] = [];
   if (!serialNumber && !imei) missing.push('Serial / IMEI');
@@ -240,6 +245,7 @@ export const readingFromDevice = (d: UsbDeviceDetails): MobileReading => {
     specs,
     serialNumber,
     imei,
+    imei2: imei2 !== imei ? imei2 : '',
     osVersion: os,
     buildNumber: sv(id.buildNumber) || sv(sw?.buildNumber),
     securityPatch: sv(id.securityPatchLevel) || sv(sw?.securityPatchLevel),

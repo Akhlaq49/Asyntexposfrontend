@@ -126,6 +126,7 @@ const menuData: MenuSection[] = [
       { title: 'Purchases', icon: 'ti-shopping-bag', iconType: 'tabler', path: '/purchase-list' },
       // stock is bought by connecting each phone over USB (replaces purchase orders / quotations)
       { title: 'Mobile Stock In', icon: 'ti-device-mobile-plus', iconType: 'tabler', path: '/mobile-stock-in' },
+      { title: 'Accessories Stock In', icon: 'ti-package-import', iconType: 'tabler', path: '/accessory-stock-in' },
       { title: 'Purchase Return', icon: 'ti-file-upload', iconType: 'tabler', path: '/purchase-returns' },
       { title: 'Supplier Payments', icon: 'ti-cash', iconType: 'tabler', path: '/supplier-payments' },
     ],
@@ -144,13 +145,13 @@ const menuData: MenuSection[] = [
       { title: 'Create Product', icon: 'ti-table-plus', iconType: 'tabler', path: '/add-product' },
       // every phone in stock / sold / returned, by serial and IMEI
       { title: 'Phones (IMEI)', icon: 'ti-device-mobile', iconType: 'tabler', path: '/mobile-units' },
+      // which products the shop's public website lists, and whether it shows their price
+      { title: 'Website Products', icon: 'ti-world', iconType: 'tabler', path: '/website-products' },
       { title: 'Category', icon: 'ti-list-details', iconType: 'tabler', path: '/category-list' },
       { title: 'Brands', icon: 'ti-triangles', iconType: 'tabler', path: '/brand-list' },
       { title: 'Units', icon: 'ti-brand-unity', iconType: 'tabler', path: '/units' },
       { title: 'Tax Types', icon: 'ti-receipt-tax', iconType: 'tabler', path: '/tax-types' },
       { title: 'Warranties', icon: 'ti-certificate', iconType: 'tabler', path: '/warranty' },
-      // sale price of each product; profit = sale price - purchase price (from its latest received purchase)
-      { title: 'Sale Prices', icon: 'ti-receipt-2', iconType: 'tabler', path: '/sale-prices' },
     ],
   },
   {

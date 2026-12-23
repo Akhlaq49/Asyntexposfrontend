@@ -140,7 +140,7 @@ const MobileStockIn: React.FC = () => {
       specs: r.specs,
       serialNumber: r.serialNumber,
       imei: r.imei,
-      imei2: '',
+      imei2: r.imei2 || '',
       color: '',
       condition: 'New',
       purchasePrice: '',
@@ -321,7 +321,6 @@ const MobileStockIn: React.FC = () => {
                       ) : (
                         <span className="badge bg-warning-transparent text-warning">New product will be created</span>
                       )}
-                      {l.batteryHealthPercent != null && <span className="badge bg-light text-dark ms-1">Battery health {l.batteryHealthPercent}%</span>}
                       {l.batteryCycleCount != null && <span className="badge bg-light text-dark ms-1">{l.batteryCycleCount} cycles</span>}
                       {l.note && <div className="small text-muted mt-1"><i className="ti ti-info-circle me-1"></i>{l.note}</div>}
                       {l.missing.length > 0 && <div className="small text-warning-emphasis mt-1">Not readable from the phone, please type: {l.missing.join(', ')}</div>}
@@ -389,7 +388,22 @@ const MobileStockIn: React.FC = () => {
                       <label className="form-label small mb-0">Sale price</label>
                       <input type="number" min={0} step="0.01" className="form-control form-control-sm" value={l.salePrice} onChange={(e) => update(l.key, { salePrice: e.target.value })} />
                     </div>
+                    <div className="col-md-2">
+                      <label className="form-label small mb-0">Battery health (%)</label>
+                      <input
+                        type="number" min={0} max={100} step="1" className="form-control form-control-sm"
+                        value={l.batteryHealthPercent ?? ''}
+                        placeholder={l.usbDeviceId ? 'not shared' : ''}
+                        title={l.usbDeviceId && l.batteryHealthPercent == null ? "This phone does not share its battery health over USB. See it on the phone (Settings > Battery) and type it here." : undefined}
+                        onChange={(e) => update(l.key, { batteryHealthPercent: e.target.value.trim() === '' ? null : Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                      />
+                    </div>
                   </div>
+                  {l.usbDeviceId && l.batteryHealthPercent == null && l.condition !== 'New' && (
+                    <div className="small text-muted mt-1">
+                      <i className="ti ti-battery-2 me-1"></i>This phone does not share its battery health over USB: check it on the phone (Settings &gt; Battery) and type it in.
+                    </div>
+                  )}
 
                   {l.open && (
                     <div className="row g-2 mt-1 pt-2 border-top">

@@ -175,7 +175,7 @@ const ProductList: React.FC = () => {
                           <div className="d-flex align-items-center">
                             {p.images && p.images.length > 0 && (
                               <a href="#" className="avatar avatar-md me-2" onClick={(e) => e.preventDefault()}>
-                                <img src={mediaUrl(p.images[0])} alt={p.productName} />
+                                <img src={mediaUrl(p.images[0])} alt={p.productName} style={{ objectFit: 'contain' }} />
                               </a>
                             )}
                             <Link to={`/product-details/${p.id}`}>{p.productName}</Link>

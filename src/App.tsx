@@ -19,7 +19,6 @@ const CategoryList = lazy(() => import('./pages/INVT/CategoryList'))
 const BrandList = lazy(() => import('./pages/INVT/BrandList'))
 const Units = lazy(() => import('./pages/INVT/Units'))
 const TaxTypes = lazy(() => import('./pages/FINC/TaxTypes'))
-const SalePrices = lazy(() => import('./pages/INVT/SalePrices'))
 const Warranty = lazy(() => import('./pages/INVT/Warranty'))
 
 
@@ -36,7 +35,9 @@ const POS = lazy(() => import('./pages/SALE/POS'))
 // Purchases
 const PurchaseList = lazy(() => import('./pages/PRCH/PurchaseList'))
 const MobileStockIn = lazy(() => import('./pages/INVT/MobileStockIn'))
+const AccessoryStockIn = lazy(() => import('./pages/INVT/AccessoryStockIn'))
 const MobileUnits = lazy(() => import('./pages/INVT/MobileUnits'))
+const WebsiteProducts = lazy(() => import('./pages/INVT/WebsiteProducts'))
 const PurchaseReturns = lazy(() => import('./pages/PRCH/PurchaseReturns'))
 const SupplierPayments = lazy(() => import('./pages/PRCH/SupplierPayments'))
 
@@ -156,8 +157,9 @@ function App() {
           <Route path="/brand-list" element={<BrandList />} />
           <Route path="/units" element={<Units />} />
           <Route path="/tax-types" element={<TaxTypes />} />
-          <Route path="/sale-prices" element={<SalePrices />} />
-          <Route path="/purchase-prices" element={<Navigate to="/sale-prices" replace />} />
+          {/* Inventory > Sale Prices was removed: sale prices are set on the product and at Mobile / Accessories Stock In */}
+          <Route path="/sale-prices" element={<Navigate to="/product-list" replace />} />
+          <Route path="/purchase-prices" element={<Navigate to="/product-list" replace />} />
           <Route path="/warranty" element={<Warranty />} />
 
           {/* Stock */}
@@ -176,7 +178,9 @@ function App() {
           {/* purchase orders are gone: phones are received by connecting them over USB */}
           <Route path="/purchase-orders" element={<Navigate to="/mobile-stock-in" replace />} />
           <Route path="/mobile-stock-in" element={<MobileStockIn />} />
+          <Route path="/accessory-stock-in" element={<AccessoryStockIn />} />
           <Route path="/mobile-units" element={<MobileUnits />} />
+          <Route path="/website-products" element={<WebsiteProducts />} />
           <Route path="/purchase-returns" element={<PurchaseReturns />} />
           <Route path="/supplier-payments" element={<SupplierPayments />} />
 

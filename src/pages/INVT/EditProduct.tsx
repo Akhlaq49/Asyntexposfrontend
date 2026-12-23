@@ -485,9 +485,12 @@ const EditProduct: React.FC = () => {
                           {isVisible('quantity') && (
                           <div className="col-lg-4 col-sm-6 col-12">
                             <div className="mb-3">
-                              <label className="form-label">Quantity</label>
-                              {/* a phone's stock is its units (Mobile Stock In / sales): not typed in */}
-                              <input type="number" min={0} step={1} className="form-control" name="quantity" placeholder="0" value={form.quantity} onChange={handleChange} disabled={specs.isMobileDevice} title={specs.isMobileDevice ? 'Phones are added with Mobile Stock In' : undefined} />
+                              <label className="form-label">In stock</label>
+                              {/* the stock count is never typed in: it changes only with Stock In, sales and returns */}
+                              <input type="number" className="form-control" value={form.quantity} disabled readOnly />
+                              <div className="form-text">
+                                Add stock with <Link to={specs.isMobileDevice ? '/mobile-stock-in' : '/accessory-stock-in'}>{specs.isMobileDevice ? 'Mobile Stock In' : 'Accessories Stock In'}</Link>
+                              </div>
                             </div>
                           </div>
                           )}

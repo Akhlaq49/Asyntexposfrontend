@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ReaderError, getReaderSettings, listIphones, pairReader, readIphone, readerConfigured, saveReaderSettings } from './iphoneReaderService';
+import { LATEST_READER_VERSION, ReaderError, getReaderSettings, isOlderVersion, listIphones, pairReader, readIphone, readerConfigured, readerVersion, saveReaderSettings } from './iphoneReaderService';
 
 const av = (value: unknown, source = 'lockdown') => ({ value, status: 'Available', source });
 const na = { value: null, status: 'NotAvailable', reason: 'n/a' };
@@ -23,6 +23,7 @@ const iphone = (authorized: boolean) => ({
     buildNumber: av('21E236'),
     securityPatchLevel: na,
     imei: authorized ? av('356789104523456') : na,
+    imei2: authorized ? av('356789104523464', 'lockdown:InternationalMobileEquipmentIdentity2') : na,
   },
   hardware: { section: 'hardware', status: 'Available', data: { cpuModel: na, cpuCores: na, chipset: av('A16 Bionic'), hardwarePlatform: na, ramTotalBytes: na, gpuRenderer: na } },
   software: null,
@@ -135,4 +136,24 @@ describe('iphoneReaderService', () => {
     expect((await listIphones()).devices).toEqual([]);
     expect((fetchMock.mock.calls[2][1]!.headers as Record<string, string>)['X-Api-Key']).toBe('pr-new-key-0123456789');
   });
+
+  it('fills the second IMEI of a dual-SIM iPhone', async () => {
+    saveReaderSettings({ url: 'http://localhost:5041', apiKey: 'pr-abc' });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(iphone(true)));
+    const r = await readIphone('00008110-001A2B3C4D5E801E', vi.fn());
+    expect(r.imei).toBe('356789104523456');
+    expect(r.imei2).toBe('356789104523464');
+  });
+
+  it('compares reader versions and reads the running one', async () => {
+    expect(isOlderVersion('1.0.0', LATEST_READER_VERSION)).toBe(true);
+    expect(isOlderVersion('1.1.0', '1.1.0')).toBe(false);
+    expect(isOlderVersion('1.10.0', '1.9.0')).toBe(false);
+    expect(isOlderVersion('1.1', '1.1.1')).toBe(true);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json({ key: 'k', version: '1.0.0' }));
+    expect(await readerVersion()).toBe('1.0.0');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.reject(new TypeError('offline')));
+    expect(await readerVersion()).toBeNull();
+  });
 });
+

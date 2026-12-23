@@ -2,13 +2,16 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PhoneReadError, readPhoneOverUsb, webUsbProblem, type PhoneReadStep } from '../../services/INVT/browserPhoneReader';
 import {
   DEFAULT_READER_URL,
+  LATEST_READER_VERSION,
   READER_SETUP_URL,
   ReaderError,
   getReaderSettings,
+  isOlderVersion,
   listIphones,
   pairReader,
   readIphone,
   readerConfigured,
+  readerVersion,
   saveReaderSettings,
   type ReaderDevice,
 } from '../../services/INVT/iphoneReaderService';
@@ -35,7 +38,7 @@ const STEP_TEXT: Record<Step, string> = {
   trustOnIphone: 'Unlock the iPhone, tap "Trust" and enter the passcode...',
 };
 
-type ReaderState = { status: 'off' } | { status: 'offline'; message: string } | { status: 'ready'; iphones: ReaderDevice[]; toolsProblem: string | null };
+type ReaderState = { status: 'off' } | { status: 'offline'; message: string } | { status: 'ready'; iphones: ReaderDevice[]; toolsProblem: string | null; outdated?: string };
 
 const iphoneName = (d: ReaderDevice) => d.model?.value || d.deviceName?.value || 'iPhone';
 
@@ -59,6 +62,7 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
   const [installing, setInstalling] = useState(false);
   const [pairMessage, setPairMessage] = useState<string | null>(null);
   const busy = useRef(false);
+  const versionChecked = useRef<string | null>(null);
   const androidProblem = webUsbProblem();
 
   const checkReader = useCallback(async (): Promise<ReaderDevice[]> => {
@@ -68,7 +72,12 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
     }
     try {
       const { devices, toolsProblem } = await listIphones();
-      setReader({ status: 'ready', iphones: devices, toolsProblem });
+      // an old reader still works, but misses newer details (the second IMEI): offer the update
+      // asked again until it is up to date: the reader is replaced while this page is open when the update is run
+      const known = versionChecked.current;
+      if (known === null || isOlderVersion(known, LATEST_READER_VERSION)) versionChecked.current = (await readerVersion()) ?? known ?? '';
+      const v = versionChecked.current;
+      setReader({ status: 'ready', iphones: devices, toolsProblem, outdated: v && isOlderVersion(v, LATEST_READER_VERSION) ? v : undefined });
       return devices;
     } catch (e) {
       setReader({ status: 'offline', message: e instanceof ReaderError ? e.message : 'The iPhone reader could not be reached.' });
@@ -239,6 +248,16 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
                     ? `${iphones.length} iPhone${iphones.length > 1 ? 's' : ''} connected`
                     : 'reader ready, no iPhone plugged in'}
           </span>
+          {reader.status === 'ready' && reader.outdated && !installing && (
+            <span className="d-flex align-items-center gap-2">
+              <a
+                className="btn btn-sm btn-outline-warning py-0" href={READER_SETUP_URL} download
+                title={`This computer has iPhone reader ${reader.outdated}. The update (${LATEST_READER_VERSION}) also reads the second IMEI. Run the downloaded Setup and press Yes.`}
+              >
+                <i className="ti ti-refresh me-1"></i>Update iPhone reader
+              </a>
+            </span>
+          )}
           {needsInstall && !installing && (
             <span className="d-flex align-items-center gap-2">
               <a className="btn btn-sm btn-outline-primary py-0" href={READER_SETUP_URL} download onClick={startInstall}>

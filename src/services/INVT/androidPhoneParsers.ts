@@ -15,6 +15,9 @@ const PARTS: [string, string][] = [
   ['props', 'getprop'],
   ['devicename', 'settings get global device_name 2>/dev/null'],
   ['imei', 'service call iphonesubinfo 1 s16 com.android.shell 2>&1'],
+  // getDeviceIdForPhone(slot, package): the IMEI of SIM slot 1 / 2 (dual-SIM phones); a call the phone does not know just fails
+  ['imeislot0', 'service call iphonesubinfo 4 i32 0 s16 com.android.shell 2>&1'],
+  ['imeislot1', 'service call iphonesubinfo 4 i32 1 s16 com.android.shell 2>&1'],
   ['cpuinfo', 'cat /proc/cpuinfo'],
   ['possible', 'cat /sys/devices/system/cpu/possible'],
   ['cpus', 'for c in /sys/devices/system/cpu/cpu[0-9]*; do echo "${c##*/} $(cat $c/cpufreq/cpuinfo_max_freq 2>/dev/null) $(cat $c/cpufreq/cpuinfo_min_freq 2>/dev/null)"; done'],
@@ -178,22 +181,42 @@ export const parcelString = (output: string | null | undefined): string | null =
   return digits.length ? digits : null;
 };
 
-export const parseImei = (props: Props, callOutput: string | null | undefined): InfoValue<string> => {
-  const fromCall = parcelString(callOutput);
-  if (isValidImei(fromCall)) return avail(fromCall, 'service:iphonesubinfo getDeviceId');
-  const imeis = Array.from(props.entries())
+/** Valid IMEIs in getprop (some phones keep them there), sorted by key, no repeats */
+const propImeis = (props: Props) =>
+  Array.from(new Set(Array.from(props.entries())
     .filter(([k]) => k.toLowerCase().includes('imei'))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([, v]) => v.trim())
-    .filter(isValidImei);
-  const unique = Array.from(new Set(imeis));
-  return unique.length ? avail(unique.join(', '), 'getprop:*imei*') : missing(IMEI_DENIED, 'PermissionDenied');
+    .filter(isValidImei)));
+
+/** IMEI of SIM slot 1 */
+export const parseImei = (props: Props, callOutput: string | null | undefined, slot0Output?: string | null): InfoValue<string> => {
+  const fromCall = parcelString(callOutput);
+  if (isValidImei(fromCall)) return avail(fromCall, 'service:iphonesubinfo getDeviceId');
+  const slot0 = parcelString(slot0Output);
+  if (isValidImei(slot0)) return avail(slot0, 'service:iphonesubinfo getDeviceIdForPhone(0)');
+  const fromProps = propImeis(props);
+  return fromProps.length ? avail(fromProps[0], 'getprop:*imei*') : missing(IMEI_DENIED, 'PermissionDenied');
+};
+
+/**
+ * IMEI of SIM slot 2 (dual-SIM phones). The slot call is trusted only when the same call for slot 1 gave the phone's
+ * first IMEI (call numbers differ between Android versions, so another call could answer with another number).
+ */
+export const parseImei2 = (props: Props, imei1: InfoValue<string>, slot0Output?: string | null, slot1Output?: string | null): InfoValue<string> => {
+  const first = isAvail(imei1) ? imei1.value : null;
+  const slot0 = parcelString(slot0Output);
+  const slot1 = parcelString(slot1Output);
+  if (first && slot0 === first && isValidImei(slot1) && slot1 !== first) return avail(slot1, 'service:iphonesubinfo getDeviceIdForPhone(1)');
+  const second = propImeis(props).find((x) => x !== first);
+  return second ? avail(second, 'getprop:*imei*') : missing('The phone has one IMEI, or did not give the second one. Dial *#06# to see it.');
 };
 
 const isRealName = (value: string | null | undefined): value is string =>
   !!value && !!value.trim() && value.trim() !== 'null' && !value.includes('Exception') && !value.trim().includes('\n');
 
-export const parseIdentity = (props: Props, userDeviceName: string, imeiCall: string, usbSerial?: string) => {
+export const parseIdentity = (props: Props, userDeviceName: string, imeiCall: string, usbSerial?: string, slot0Call?: string, slot1Call?: string) => {
+  const imei = parseImei(props, imeiCall, slot0Call);
   const serial = prop(props, 'Not readable by the ADB shell user on this device (restricted since Android 10 on many builds).', 'ro.serialno', 'ro.boot.serialno');
   return {
     manufacturer: prop(props, null, 'ro.product.manufacturer', 'ro.product.vendor.manufacturer', 'ro.product.system.manufacturer'),
@@ -211,7 +234,8 @@ export const parseIdentity = (props: Props, userDeviceName: string, imeiCall: st
     osVersion: prop(props, null, 'ro.build.version.release_or_codename', 'ro.build.version.release'),
     buildNumber: prop(props, null, 'ro.build.display.id', 'ro.system.build.id', 'ro.build.id'),
     securityPatchLevel: prop(props, null, 'ro.build.version.security_patch', 'ro.vendor.build.security_patch'),
-    imei: parseImei(props, imeiCall),
+    imei,
+    imei2: parseImei2(props, imei, slot0Call, slot1Call),
   };
 };
 
@@ -578,7 +602,7 @@ const section = <T,>(name: string, data: T) => ({ section: name, status: 'Availa
 export const parsePhoneOutput = (output: string, deviceId: string, usbSerial?: string): UsbDeviceDetails => {
   const s = ShellSections.parse(output);
   const props = parseGetProp(s.get('props'));
-  const identity = parseIdentity(props, s.get('devicename'), s.get('imei'), usbSerial);
+  const identity = parseIdentity(props, s.get('devicename'), s.get('imei'), usbSerial, s.get('imeislot0'), s.get('imeislot1'));
   return {
     deviceId,
     platform: 'Android',

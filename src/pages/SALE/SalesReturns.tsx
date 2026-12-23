@@ -488,7 +488,7 @@ const SalesReturns: React.FC = () => {
                           <ul className="list-group position-absolute w-100" style={{ zIndex: 1050, maxHeight: 200, overflowY: 'auto' }}>
                             {searchProducts(productSearchTerm).map(p => (
                               <li key={p.id} className="list-group-item list-group-item-action d-flex align-items-center" style={{ cursor: 'pointer' }} onClick={() => handleProductSelect(p)}>
-                                <img src={p.images?.[0] ? mediaUrl(p.images[0]) : '/assets/img/products/product1.png'} alt="" className="me-2" style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4 }} />
+                                <img src={p.images?.[0] ? mediaUrl(p.images[0]) : '/assets/img/products/product1.png'} alt="" className="me-2" style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 4 }} />
                                 <span>{p.productName} <small className="text-muted ms-1">({p.sku})</small></span>
                               </li>
                             ))}

@@ -6,6 +6,8 @@ import {
   parcelString,
   parseCameraSections,
   parseGetProp,
+  parseImei,
+  parseImei2,
   parsePhoneOutput,
   physicalBytes,
   vendorSkin,
@@ -159,4 +161,52 @@ describe('androidPhoneParsers', () => {
     expect(r.imei).toBe('');
     expect(r.missing).toEqual(['IMEI', 'Model', 'RAM', 'Storage']);
   });
+
+  describe('second IMEI (dual SIM)', () => {
+    // a "service call" reply holding a 15-digit string, as Android prints it
+    const reply = (digits: string) => {
+      const chars = digits.split('').join('.') + '.';
+      return `Result: Parcel(\n0x00000000: 00000000 0000000f 00000000 00000000 '........${chars}')`;
+    };
+    const FAILED = "Result: Parcel(\n0x00000000: fffffffe 0000002f 00610050 00630072 '..../...P.a.r.c.')";
+    const IMEI1 = '490154203237518';
+    const IMEI2 = '356938035643809';
+    const none = new Map<string, string>();
+
+    it('reads slot 2 when the slot call gives the first IMEI for slot 1', () => {
+      const first = parseImei(none, reply(IMEI1), reply(IMEI1));
+      expect(first.value).toBe(IMEI1);
+      expect(parseImei2(none, first, reply(IMEI1), reply(IMEI2)).value).toBe(IMEI2);
+    });
+
+    it('does not trust the slot call when it answers slot 1 with something else', () => {
+      const first = parseImei(none, reply(IMEI1));
+      expect(parseImei2(none, first, reply(IMEI2), reply(IMEI2)).status).not.toBe('Available');
+      expect(parseImei2(none, first, FAILED, FAILED).status).not.toBe('Available');
+    });
+
+    it('a single-SIM phone (same number in both slots) has no second IMEI', () => {
+      const first = parseImei(none, reply(IMEI1), reply(IMEI1));
+      expect(parseImei2(none, first, reply(IMEI1), reply(IMEI1)).status).not.toBe('Available');
+    });
+
+    it('uses the slot call for the first IMEI when the old call is refused', () => {
+      expect(parseImei(none, FAILED, reply(IMEI1)).value).toBe(IMEI1);
+    });
+
+    it('splits two IMEIs kept in getprop into IMEI 1 and IMEI 2', () => {
+      const props = new Map([['ro.ril.oem.imei1', IMEI1], ['ro.ril.oem.imei2', IMEI2]]);
+      const first = parseImei(props, FAILED);
+      expect(first.value).toBe(IMEI1);
+      expect(parseImei2(props, first).value).toBe(IMEI2);
+    });
+
+    it('fills IMEI 2 in the POS reading', () => {
+      const out = [part('props', '[ro.product.model]: [V2310]'), part('imei', reply(IMEI1)), part('imeislot0', reply(IMEI1)), part('imeislot1', reply(IMEI2))].join('');
+      const r = readingFromDevice(parsePhoneOutput(out, 'USB1', 'USB1'));
+      expect(r.imei).toBe(IMEI1);
+      expect(r.imei2).toBe(IMEI2);
+    });
+  });
 });
+

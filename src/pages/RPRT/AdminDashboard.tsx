@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getPosDashboardData, PosDashboardData } from '../../services/RPRT/dashboardService';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 const AdminDashboard: React.FC = () => {
   const { t } = useTranslation();
@@ -11,6 +12,17 @@ const AdminDashboard: React.FC = () => {
   const roleLabel = (user?.role || '').replace(/([a-z])([A-Z])/g, '$1 $2');
   const [data, setData] = useState<PosDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  // the owner's money in the business (put in minus taken out), as on Capital & Loans; hidden if it can't be loaded
+  const [capital, setCapital] = useState<number | null>(null);
+
+  useEffect(() => {
+    api.get<{ entries: { type: string; amount: number }[] }>('/finance-entries')
+      .then((r) => {
+        const sum = (t: string) => r.data.entries.filter((e) => e.type === t).reduce((s, e) => s + e.amount, 0);
+        setCapital(sum('OwnerInvestment') - sum('OwnerDrawing'));
+      })
+      .catch(() => setCapital(null));
+  }, []);
 
   useEffect(() => {
     const load = async () => {
@@ -118,6 +130,23 @@ const AdminDashboard: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Owner's money in the business, from Capital & Loans */}
+      {capital !== null && (
+        <div className="row">
+          <div className="col-xl-4 col-sm-6 d-flex">
+            <Link to="/capital-loans" className="card w-100 text-reset">
+              <div className="card-body d-flex align-items-center">
+                <span className="avatar avatar-lg bg-success-transparent text-success me-3"><i className="ti ti-user-dollar" style={{ fontSize: 22 }} /></span>
+                <div>
+                  <p className="mb-1 text-muted">Owner's money in the business (after withdrawals)</p>
+                  <h4 className="mb-0 fw-bold">Rs {fmt(capital)}</h4>
+                </div>
+              </div>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Sales & Purchase Chart + Best Sellers */}
       <div className="row">
