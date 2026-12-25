@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { tenantMenuService } from '../../services/SYST/tenantMenuService';
-import { getMenuKeysBySection } from '../../utils/menuKeys';
+import { getMenuKeysBySection, upgradeMenuKeys } from '../../utils/menuKeys';
 
 const DASHBOARD_OPTIONS = [
   { value: '/admin-dashboard', label: 'Admin Dashboard' },
@@ -22,7 +22,7 @@ const TenantMenuConfig: React.FC = () => {
         tenantMenuService.getHiddenKeys(),
         tenantMenuService.getDefaultDashboard().catch(() => '/admin-dashboard'),
       ]);
-      setHiddenKeys(new Set(keys));
+      setHiddenKeys(new Set(upgradeMenuKeys(keys)));
       setDefaultDashboard(
         DASHBOARD_OPTIONS.some((o) => o.value === dashboard) ? dashboard : '/admin-dashboard'
       );

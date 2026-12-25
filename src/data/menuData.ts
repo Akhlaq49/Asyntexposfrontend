@@ -11,6 +11,8 @@ export interface MenuItem {
   path?: string;
   badge?: string;
   hideInSidebar?: boolean; // keep for permissions/routing but don't show in the sidebar
+  /** a folder in the sidebar only: each child keeps its own permission, as if it were a top-level item */
+  group?: boolean;
   children?: (SubMenuItem | SubmenuItem)[];
 }
 
@@ -39,6 +41,8 @@ const menuData: MenuSection[] = [
         children: [
           { title: 'Admin Dashboard', path: '/admin-dashboard' },
           { title: 'Rights', path: '/user-dashboard' },
+          // the same page as Finance > Accounting > Profit & Loss; who may open it is still decided by Accounting
+          { title: 'Profit & Loss', path: '/ledger-profit-loss' },
           // { title: 'Sales Dashboard', path: '/sales-dashboard' },
         ],
       },
@@ -109,6 +113,17 @@ const menuData: MenuSection[] = [
     ],
   },
   {
+    header: 'Purchases',
+    items: [
+      { title: 'Purchases', icon: 'ti-shopping-bag', iconType: 'tabler', path: '/purchase-list' },
+      // stock is bought by connecting each phone over USB (replaces purchase orders / quotations)
+      { title: 'Mobile Stock In', icon: 'ti-device-mobile-plus', iconType: 'tabler', path: '/mobile-stock-in' },
+      { title: 'Accessories Stock In', icon: 'ti-package-import', iconType: 'tabler', path: '/accessory-stock-in' },
+      // Purchase Return is hidden from the menu for Nova; the page (/purchase-returns) still works from Purchases
+      { title: 'Supplier Payments', icon: 'ti-cash', iconType: 'tabler', path: '/supplier-payments' },
+    ],
+  },
+  {
     header: 'Sales',
     items: [
       // permission key "Sales/Sales": every sale; Create Sale on it opens the POS screen
@@ -118,17 +133,6 @@ const menuData: MenuSection[] = [
       // sales are made directly on the POS screen (no quotation / approval step)
       // Hidden from the sidebar (opened from the header POS button); kept here so the Sales/POS permission still applies
       { title: 'POS', icon: 'ti-device-laptop', iconType: 'tabler', path: '/pos', hideInSidebar: true },
-    ],
-  },
-  {
-    header: 'Purchases',
-    items: [
-      { title: 'Purchases', icon: 'ti-shopping-bag', iconType: 'tabler', path: '/purchase-list' },
-      // stock is bought by connecting each phone over USB (replaces purchase orders / quotations)
-      { title: 'Mobile Stock In', icon: 'ti-device-mobile-plus', iconType: 'tabler', path: '/mobile-stock-in' },
-      { title: 'Accessories Stock In', icon: 'ti-package-import', iconType: 'tabler', path: '/accessory-stock-in' },
-      { title: 'Purchase Return', icon: 'ti-file-upload', iconType: 'tabler', path: '/purchase-returns' },
-      { title: 'Supplier Payments', icon: 'ti-cash', iconType: 'tabler', path: '/supplier-payments' },
     ],
   },
   {
@@ -155,7 +159,7 @@ const menuData: MenuSection[] = [
     ],
   },
   {
-    header: 'Finance',
+    header: 'Expenses',
     items: [
       {
         title: 'Expenses',
@@ -166,6 +170,11 @@ const menuData: MenuSection[] = [
           { title: 'Expense Category', path: '/expense-category' },
         ],
       },
+    ],
+  },
+  {
+    header: 'Finance',
+    items: [
       { title: 'Transactions', icon: 'ti-arrows-exchange', iconType: 'tabler', path: '/transactions' },
       {
         title: 'Balance Sheet',
@@ -198,56 +207,65 @@ const menuData: MenuSection[] = [
     header: 'Reports',
     items: [
       {
-        title: 'Sales Report',
-        icon: 'ti-chart-bar',
+        // one folder that opens to every report; who sees which report is still set per report
+        title: 'System Reports',
+        icon: 'ti-files',
         iconType: 'tabler',
+        group: true,
         children: [
-          { title: 'Sales Report', path: '/sales-report' },
-          { title: 'Best Seller', path: '/best-seller' },
+          {
+            title: 'Sales Report',
+            icon: 'ti-chart-bar',
+            iconType: 'tabler',
+            children: [
+              { title: 'Sales Report', path: '/sales-report' },
+              { title: 'Best Seller', path: '/best-seller' },
+            ],
+          },
+          { title: 'Purchase report', icon: 'ti-chart-pie-2', iconType: 'tabler', path: '/purchase-report' },
+          {
+            title: 'Inventory Report',
+            icon: 'ti-triangle-inverted',
+            iconType: 'tabler',
+            children: [
+              { title: 'Inventory Report', path: '/inventory-report' },
+              { title: 'Stock History', path: '/stock-history' },
+              { title: 'Sold Stock', path: '/sold-stock' },
+            ],
+          },
+          {
+            title: 'Supplier Report',
+            icon: 'ti-user-star',
+            iconType: 'tabler',
+            children: [
+              { title: 'Supplier Report', path: '/supplier-report' },
+              { title: 'Supplier Due Report', path: '/supplier-due-report' },
+            ],
+          },
+          {
+            title: 'Customer Report',
+            icon: 'ti-report',
+            iconType: 'tabler',
+            children: [
+              { title: 'Customer Report', path: '/customer-report' },
+              { title: 'Customer Due Report', path: '/customer-due-report' },
+            ],
+          },
+          {
+            title: 'Product Report',
+            icon: 'ti-report-analytics',
+            iconType: 'tabler',
+            children: [
+              { title: 'Product Report', path: '/product-report' },
+              // Product Expiry and Quantity Alert reports removed
+            ],
+          },
+          { title: 'Expense Report', icon: 'ti-file-vector', iconType: 'tabler', path: '/expense-report' },
+          { title: 'Tax Report', icon: 'ti-chart-dots-2', iconType: 'tabler', path: '/tax-reports' },
+          { title: 'Profit & Loss', icon: 'ti-chart-donut', iconType: 'tabler', path: '/profit-and-loss' },
+          { title: 'Annual Report', icon: 'ti-report-search', iconType: 'tabler', path: '/annual-report' },
         ],
       },
-      { title: 'Purchase report', icon: 'ti-chart-pie-2', iconType: 'tabler', path: '/purchase-report' },
-      {
-        title: 'Inventory Report',
-        icon: 'ti-triangle-inverted',
-        iconType: 'tabler',
-        children: [
-          { title: 'Inventory Report', path: '/inventory-report' },
-          { title: 'Stock History', path: '/stock-history' },
-          { title: 'Sold Stock', path: '/sold-stock' },
-        ],
-      },
-      {
-        title: 'Supplier Report',
-        icon: 'ti-user-star',
-        iconType: 'tabler',
-        children: [
-          { title: 'Supplier Report', path: '/supplier-report' },
-          { title: 'Supplier Due Report', path: '/supplier-due-report' },
-        ],
-      },
-      {
-        title: 'Customer Report',
-        icon: 'ti-report',
-        iconType: 'tabler',
-        children: [
-          { title: 'Customer Report', path: '/customer-report' },
-          { title: 'Customer Due Report', path: '/customer-due-report' },
-        ],
-      },
-      {
-        title: 'Product Report',
-        icon: 'ti-report-analytics',
-        iconType: 'tabler',
-        children: [
-          { title: 'Product Report', path: '/product-report' },
-          // Product Expiry and Quantity Alert reports removed
-        ],
-      },
-      { title: 'Expense Report', icon: 'ti-file-vector', iconType: 'tabler', path: '/expense-report' },
-      { title: 'Tax Report', icon: 'ti-chart-dots-2', iconType: 'tabler', path: '/tax-reports' },
-      { title: 'Profit & Loss', icon: 'ti-chart-donut', iconType: 'tabler', path: '/profit-and-loss' },
-      { title: 'Annual Report', icon: 'ti-report-search', iconType: 'tabler', path: '/annual-report' },
     ],
   },
   // {

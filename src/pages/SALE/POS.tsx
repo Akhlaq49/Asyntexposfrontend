@@ -41,6 +41,10 @@ const productDomId = (id: string | number) => String(id);
 
 const productInStock = (p: ProductItem) => Number(p.quantity) > 0;
 
+/** The product picture box on the POS grid: the same size for every product, the picture fitted inside */
+const POS_IMAGE_BOX: React.CSSProperties = { height: 160, background: '#f6f7f9', overflow: 'hidden' };
+const POS_IMAGE: React.CSSProperties = { maxWidth: '100%', maxHeight: '100%', width: 'auto', height: 'auto', objectFit: 'contain', padding: 12 };
+
 const POS: React.FC = () => {
   /* state */
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -617,7 +621,7 @@ const POS: React.FC = () => {
                               ? `Add ${p.productName} to cart`
                               : `${p.productName} (out of stock)`
                           }
-                          className={`product-info card${inCart ? ' active' : ''}${!productInStock(p) ? ' opacity-50' : ''}`}
+                          className={`product-info card h-100${inCart ? ' active' : ''}${!productInStock(p) ? ' opacity-50' : ''}`}
                           style={{ cursor: productInStock(p) ? 'pointer' : 'not-allowed', position: 'relative' }}
                           onClick={() => addToCart(p)}
                           onKeyDown={(e) => {
@@ -646,11 +650,13 @@ const POS: React.FC = () => {
                           {!productInStock(p) && (
                             <span className="badge bg-danger position-absolute top-0 end-0 m-1" style={{ zIndex: 1 }}>Out of Stock</span>
                           )}
-                          <span className="product-image d-block">
+                          {/* every product gets the same image box; the picture fits inside it whatever its shape */}
+                          <span className="product-image d-flex align-items-center justify-content-center w-100" style={POS_IMAGE_BOX}>
                             <img
                               src={mediaUrl(p.images?.[0])}
                               alt=""
                               tabIndex={-1}
+                              style={POS_IMAGE}
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src =
                                   '/assets/img/products/stock-img-01.png';

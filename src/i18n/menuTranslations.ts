@@ -17,6 +17,7 @@ const menuTitleToKey: Record<string, string> = {
   'Peoples': 'menu.peoples',
   'HRM': 'menu.hrm',
   'Reports': 'menu.reports',
+  'System Reports': 'menu.system_reports',
   'User Management': 'menu.user_management',
 
   // Main

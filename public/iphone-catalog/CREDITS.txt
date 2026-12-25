@@ -1,28 +1,28 @@
-iPhone pictures used by the POS and the Nova website (Services/INVT/PhoneImageCatalog.cs in the backend).
+Photos of the back of each iPhone model, used by the POS and the Nova website (Services/INVT/PhoneImageCatalog.cs in the backend).
 
-Each is a front drawing from Wikimedia Commons, licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
-Changed: the blank screen was filled with a colored gradient. The changed pictures are shared under the same licence.
+Each is a real photo from Wikimedia Commons. Changed: the background, hands and shop security cables were taken out,
+the photo was straightened and cut to the phone. The changed photos are shared under the same licence as the original.
 
-iphone-x.png  -  IPhone_X_vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_X_vector.svg
-iphone-xs.png  -  IPhone_XS_Gold.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_XS_Gold.svg
-iphone-xr.png  -  IPhone_XR_Blue.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_XR_Blue.svg
-iphone-11.png  -  IPhone_11_Green.svg  by TheGoldenBox  -  https://commons.wikimedia.org/wiki/File:IPhone_11_Green.svg
-iphone-11-pro.png  -  IPhone_11_Pro_Midnight_Green.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_11_Pro_Midnight_Green.svg
-iphone-se.png  -  IPhone_SE_(2nd_generation)_white_vector.svg  by TheGoldenBox  -  https://commons.wikimedia.org/wiki/File:IPhone_SE_(2nd_generation)_white_vector.svg
-iphone-12.png  -  IPhone_12_Blue.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_12_Blue.svg
-iphone-12-pro.png  -  IPhone_12_Pro_Gold.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_12_Pro_Gold.svg
-iphone-13.png  -  IPhone_13_vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_13_vector.svg
-iphone-13-pro.png  -  IPhone_13_Pro_vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_13_Pro_vector.svg
-iphone-14.png  -  IPhone_14_vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_14_vector.svg
-iphone-14-pro.png  -  IPhone_14_Pro_vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_14_Pro_vector.svg
-iphone-15.png  -  IPhone_15_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_15_Vector.svg
-iphone-15-pro.png  -  IPhone_15_Pro_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_15_Pro_Vector.svg
-iphone-16.png  -  IPhone_16_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_16_Vector.svg
-iphone-16-pro.png  -  IPhone_16_Pro_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_Vector.svg
-iphone-16e.png  -  IPhone_16e_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_16e_Vector.svg
-iphone-17.png  -  IPhone_17_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_17_Vector.svg
-iphone-air.png  -  IPhone_Air_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_Air_Vector.svg
-iphone-17-pro.png  -  IPhone_17_Pro_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_17_Pro_Vector.svg
-iphone-17e.png  -  IPhone_17e_Vector.svg  by Pncke  -  https://commons.wikimedia.org/wiki/File:IPhone_17e_Vector.svg
-iphone-18-pro.png  -  IPhone_18_Pro_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_18_Pro_Vector.svg
-iphone-duo.png  -  IPhone_Duo_Folded_Vector.svg  by Rafael Fernandez  -  https://commons.wikimedia.org/wiki/File:IPhone_Duo_Folded_Vector.svg
+iphone-x.png  -  Apple iPhone X - back (8111).jpg  by Gregory Varnum  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:Apple_iPhone_X_-_back_(8111).jpg
+iphone-xs.png  -  Apple iPhone X - back (8111).jpg  by Gregory Varnum  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:Apple_iPhone_X_-_back_(8111).jpg
+iphone-xr.png  -  IPhone XR Coral.jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_XR_Coral.jpg
+iphone-11.png  -  IPhone 11 Product RED.jpg  by IToms  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_11_Product_RED.jpg
+iphone-11-pro.png  -  Scan of back of iPhone 11 Pro Max Space Grey.jpg  by Dllu  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:Scan_of_back_of_iPhone_11_Pro_Max_Space_Grey.jpg
+iphone-se.png  -  IPhone SE (2020) Product Red.jpg  by Seth Whales  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_SE_(2020)_Product_Red.jpg
+iphone-12.png  -  IPhone 12 Mini - 6.jpg  by KKPCW（Kyu3）  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_12_Mini_-_6.jpg
+iphone-12-pro.png  -  IPhone 12 Pro backside.jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_12_Pro_backside.jpg
+iphone-13.png  -  IPhone 13 iPhone 4s backside 01.jpg  by CGBR  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_13_iPhone_4s_backside_01.jpg
+iphone-13-pro.png  -  IPhone 13 Pro 20260925 Sierrablau.jpg  by NutzerAusBerlin  -  CC0 (https://creativecommons.org/publicdomain/zero/1.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_13_Pro_20260925_Sierrablau.jpg
+iphone-14.png  -  IPhone 13 and iPhone 14 Plus.jpg  by Kskhh  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_13_and_iPhone_14_Plus.jpg
+iphone-14-pro.png  -  IPhone 14 Pro Max Deep purple A2896 China, Hong Kong and Macao version rear.jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_14_Pro_Max_Deep_purple_A2896_China,_Hong_Kong_and_Macao_version_rear.jpg
+iphone-15.png  -  Back of iPhone 15.jpg  by ThePhotoGraphIc  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:Back_of_iPhone_15.jpg
+iphone-15-pro.png  -  IPhone 15 pro max.png  by Ka Kit Pang  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_15_pro_max.png
+iphone-16.png  -  IPhone 16 Ultramarine Rear.png  by Padgriffin  -  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_16_Ultramarine_Rear.png
+iphone-16-pro.png  -  IPhone 16 Pro - black.jpg  by Farragutful  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_16_Pro_-_black.jpg
+iphone-16e.png  -  IPhone 16e black rear view.jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_16e_black_rear_view.jpg
+iphone-17.png  -  IPhone 17 backside (Lavender) (Oct 1, 2025).jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_17_backside_(Lavender)_(Oct_1,_2025).jpg
+iphone-air.png  -  IPhone Air (Cloud White) - Backside.jpg  by AzureSaturn  -  CC0 (https://creativecommons.org/publicdomain/zero/1.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_Air_(Cloud_White)_-_Backside.jpg
+iphone-17-pro.png  -  IPhone 17 Pro Max (Cosmic Orange) - Backside.jpg  by AzureSaturn  -  CC0 (https://creativecommons.org/publicdomain/zero/1.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_17_Pro_Max_(Cosmic_Orange)_-_Backside.jpg
+iphone-17e.png  -  IPhone 17e backside.jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_17e_backside.jpg
+iphone-18-pro.png  -  IPhone 18 Pro Max rear.jpg  by 茅野ふたば  -  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)  -  https://commons.wikimedia.org/wiki/File:IPhone_18_Pro_Max_rear.jpg
+iphone-duo.png  -  IPhone_Duo_Folded_Vector.svg  by Rafael Fernandez  -  CC BY-SA 4.0  -  https://commons.wikimedia.org/wiki/File:IPhone_Duo_Folded_Vector.svg  (a drawing: no photo of this model yet)

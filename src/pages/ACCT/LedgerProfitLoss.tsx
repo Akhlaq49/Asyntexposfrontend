@@ -42,9 +42,11 @@ const LedgerProfitLoss: React.FC = () => {
         <>
           <div className="row g-3 mb-3">
             {[{ l: 'Income', v: data.totalIncome, c: 'primary' }, { l: 'Gross profit', v: data.grossProfit, c: 'info', s: 'Sales less returns less cost of goods sold' },
-              { l: 'Expenses', v: data.totalExpenses, c: 'danger' }, { l: data.netProfit >= 0 ? 'Net profit' : 'Net loss', v: data.netProfit, c: data.netProfit >= 0 ? 'success' : 'danger' }].map((k) => (
-              <div key={k.l} className="col-md-3 col-sm-6"><div className="card mb-0 h-100"><div className="card-body">
-                <div className="text-muted small">{k.l}</div><h4 className={`mb-0 text-${k.c} pl-${k.l.split(' ')[0].toLowerCase()}`}>{money(k.v)}</h4>{k.s && <small className="text-muted">{k.s}</small>}
+              { l: 'Expenses', v: data.totalExpenses, c: 'danger' }, { l: data.netProfit >= 0 ? 'Net profit' : 'Net loss', v: data.netProfit, c: data.netProfit >= 0 ? 'success' : 'danger' },
+              ...(data.accessoriesProfit != null ? [{ l: 'Net profit from accessories', v: data.accessoriesProfit, c: data.accessoriesProfit >= 0 ? 'success' : 'danger',
+                s: 'Accessories sold less their cost and returns, on the sale date' }] : [])].map((k) => (
+              <div key={k.l} className="col-xl col-md-4 col-sm-6"><div className="card mb-0 h-100"><div className="card-body">
+                <div className="text-muted small">{k.l}</div><h4 className={`mb-0 text-${k.c} pl-${k.l.includes('accessories') ? 'accessories' : k.l.split(' ')[0].toLowerCase()}`}>{money(k.v)}</h4>{k.s && <small className="text-muted">{k.s}</small>}
               </div></div></div>
             ))}
           </div>

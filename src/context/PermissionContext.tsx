@@ -18,7 +18,7 @@ interface PermissionContextType {
 const PermissionContext = createContext<PermissionContextType | undefined>(undefined);
 
 // Build path → menuKey map once
-import { buildPathToKeyMap } from '../utils/menuKeys';
+import { buildPathToKeyMap, upgradeMenuKeys } from '../utils/menuKeys';
 const pathToKeyMap = buildPathToKeyMap();
 
 export const PermissionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -57,8 +57,8 @@ export const PermissionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ]);
       console.log('[Permissions] Loaded for role:', user.role, '→', keys);
       console.log('[Permissions] Tenant hidden menus:', hidden);
-      setAllowedKeys(new Set(keys));
-      setTenantHiddenKeys(new Set(hidden));
+      setAllowedKeys(new Set(upgradeMenuKeys(keys)));
+      setTenantHiddenKeys(new Set(upgradeMenuKeys(hidden)));
     } catch (err) {
       console.error('[Permissions] Unexpected error:', err);
     } finally {

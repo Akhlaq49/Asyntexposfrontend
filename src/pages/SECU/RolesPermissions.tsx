@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rolePermissionService } from '../../services/SECU/rolePermissionService';
-import { getMenuKeysBySection } from '../../utils/menuKeys';
+import { getMenuKeysBySection, upgradeMenuKeys } from '../../utils/menuKeys';
 import { usePermissions } from '../../context/PermissionContext';
 
 import { useRoles } from '../../services/SECU/roleService';
@@ -42,7 +42,7 @@ const RolesPermissions: React.FC = () => {
     setMessage(null);
     try {
       const keys = await rolePermissionService.getByRole(role);
-      setCheckedKeys(new Set(keys));
+      setCheckedKeys(new Set(upgradeMenuKeys(keys)));
     } catch {
       setMessage({ type: 'danger', text: t('users.failed_load_permissions') });
     } finally {

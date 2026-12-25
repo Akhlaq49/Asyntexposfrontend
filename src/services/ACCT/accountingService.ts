@@ -14,7 +14,9 @@ export interface AccountLedger { account: { id: number; code: string; name: stri
 export interface TrialBalanceRow { id: number; code: string; name: string; rootType: RootType; opening: number; debit: number; credit: number; closing: number; closingDebit: number; closingCredit: number }
 export interface TrialBalance { rows: TrialBalanceRow[]; totals: { debit: number; credit: number; closingDebit: number; closingCredit: number }; balanced: boolean }
 export interface PlRow { accountId: number; code: string; name: string; systemKey: string | null; amount: number }
-export interface ProfitLoss { basis: 'accrual' | 'cash'; income: PlRow[]; expenses: PlRow[]; totalIncome: number; totalExpenses: number; grossProfit: number; netProfit: number }
+export interface ProfitLoss { basis: 'accrual' | 'cash'; income: PlRow[]; expenses: PlRow[]; totalIncome: number; totalExpenses: number; grossProfit: number; netProfit: number;
+  /** profit on accessories (not phones) sold in the period, on the sale date: their sales less their cost, less returns */
+  accessoriesProfit?: number }
 export interface BsParty { name: string; partyId: number | null; balance: number }
 export interface BsRow { accountId: number; code: string; name: string; amount: number; parties: BsParty[] | null }
 export interface BalanceSheet { asOf: string; assets: BsRow[]; liabilities: BsRow[]; equity: BsRow[]; totalAssets: number; totalLiabilities: number; totalEquity: number; totalLiabilitiesAndEquity: number; balanced: boolean }

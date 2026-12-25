@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPathToKeyMap, filterMenuDataByKeys, getAllMenuKeys } from './menuKeys';
+import { buildPathToKeyMap, filterMenuDataByKeys, getAllMenuKeys, upgradeMenuKeys } from './menuKeys';
 
 describe('menu permissions', () => {
   const keys = getAllMenuKeys().map((k) => k.key);
@@ -9,9 +9,46 @@ describe('menu permissions', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('Expenses has its own section, and access saved under the old Finance key still works', () => {
+    expect(buildPathToKeyMap()['/expense-list']).toBe('Expenses/Expenses');
+    expect(buildPathToKeyMap()['/expense-category']).toBe('Expenses/Expenses');
+    const upgraded = upgradeMenuKeys(['Finance/Expenses', 'Finance/Transactions', 'Expenses/Expenses']);
+    expect(upgraded).toEqual(['Expenses/Expenses', 'Finance/Transactions']);
+    const menu = filterMenuDataByKeys(new Set(upgraded));
+    expect(menu.map((s) => s.header)).toEqual(['Expenses', 'Finance']);
+  });
+
+  it('Profit & Loss is under Dashboard too, but only for those allowed Accounting', () => {
+    expect(buildPathToKeyMap()['/ledger-profit-loss']).toBe('Finance/Accounting');
+    const dashboard = (keys: string[], hidden: string[] = []) =>
+      filterMenuDataByKeys(new Set(keys), new Set(hidden)).flatMap((s) => s.items).find((i) => i.title === 'Dashboard')?.children?.map((c) => c.path) ?? [];
+    expect(dashboard(['*'])).toContain('/ledger-profit-loss');
+    expect(dashboard(['Main/Dashboard', 'Finance/Accounting'])).toContain('/ledger-profit-loss');
+    expect(dashboard(['Main/Dashboard'])).not.toContain('/ledger-profit-loss');
+    expect(dashboard(['Main/Dashboard'])).toContain('/admin-dashboard');
+    expect(dashboard(['*'], ['Finance/Accounting'])).not.toContain('/ledger-profit-loss');
+  });
+
   it('an admin sees everything', () => {
-    const all = filterMenuDataByKeys(new Set(['*'])).flatMap((s) => s.items).length;
+    // a folder (System Reports) counts as its reports
+    const all = filterMenuDataByKeys(new Set(['*'])).flatMap((s) => s.items)
+      .flatMap((i: any) => (i.group ? i.children : [i])).length;
     expect(all).toBe(keys.length);
+  });
+
+  it('Reports open from one System Reports folder, each report keeping its own permission', () => {
+    const reports = (allowed: string[], hidden: string[] = []) =>
+      filterMenuDataByKeys(new Set(allowed), new Set(hidden)).find((s) => s.header === 'Reports')?.items ?? [];
+    const all = reports(['*']);
+    expect(all.map((i) => i.title)).toEqual(['System Reports']);
+    expect((all[0] as any).children.map((c: any) => c.title)).toContain('Tax Report');
+    expect(keys).toContain('Reports/Sales Report');   // the saved keys stay the same
+    expect(keys).not.toContain('Reports/System Reports');
+    const one = reports(['Reports/Tax Report', 'Reports/Annual Report']);
+    expect((one[0] as any).children.map((c: any) => c.title)).toEqual(['Tax Report', 'Annual Report']);
+    expect(reports(['Main/Dashboard'])).toEqual([]);
+    expect((reports(['*'], ['Reports/Tax Report'])[0] as any).children.map((c: any) => c.title)).not.toContain('Tax Report');
+    expect(buildPathToKeyMap()['/best-seller']).toBe('Reports/Sales Report');
   });
 
   it('a user sees only the items allowed, and sections without items disappear', () => {

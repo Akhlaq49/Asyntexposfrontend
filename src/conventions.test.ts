@@ -31,7 +31,9 @@ describe('module folders', () => {
 describe('routes and menu', () => {
   const app = fs.readFileSync(path.join(src, 'App.tsx'), 'utf8');
   const routes = [...app.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) => m[1]);
-  const menuPaths = menuData.flatMap((s) => s.items.flatMap((i) => [i.path, ...(i.children || []).map((c) => c.path)])).filter(Boolean) as string[];
+  // every level, including folders such as Reports > System Reports > Sales Report > ...
+  const pathsOf = (i: { path?: string; children?: any[] }): (string | undefined)[] => [i.path, ...(i.children || []).flatMap(pathsOf)];
+  const menuPaths = menuData.flatMap((s) => s.items.flatMap(pathsOf)).filter(Boolean) as string[];
 
   it('every menu entry opens a page', () => {
     expect(menuPaths.filter((p) => !routes.includes(p))).toEqual([]);
