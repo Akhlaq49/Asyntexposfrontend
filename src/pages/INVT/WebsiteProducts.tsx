@@ -5,7 +5,7 @@ import { apiError } from '../../services/PRCH/purchasePaymentService';
 import { showError } from '../../utils/alertUtils';
 
 /** The shop's public website (the stock shown there is read from here) */
-const WEBSITE_URL = 'https://NovaBWP.aanduwholesellerllc.com';
+const WEBSITE_URL = 'https://novaphonesbwp.com';
 
 type Kind = 'all' | 'iphone' | 'accessory' | 'other';
 type Shown = 'all' | 'on' | 'off';
