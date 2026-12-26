@@ -1,6 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import Copyright from '../../components/layout/Copyright';
 import { useAuth } from '../../context/AuthContext';
 
 // Same logo and size as the sidebar (cropped image, 102px tall); the template caps .login-logo at 150px wide
@@ -141,7 +142,7 @@ const SignIn: React.FC = () => {
                       </div>
                     </div>
                     <div className="my-4 d-flex justify-content-center align-items-center copyright-text">
-                      <p>{t('common.copyright', { year: new Date().getFullYear() })}</p>
+                      <Copyright />
                     </div>
                   </div>
                 </div>

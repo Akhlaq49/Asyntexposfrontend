@@ -93,7 +93,8 @@ describe('iphoneReaderService', () => {
     expect(r.specs.productName).toBe('Apple iPhone 14 Pro 256GB');
     expect(r.batteryHealthPercent).toBe(91);
     expect(r.batteryCycleCount).toBe(412);
-    expect(r.missing).toEqual(['RAM']);
+    // an iPhone does not share its RAM and it is not asked, so nothing is left to type
+    expect(r.missing).toEqual([]);
   });
 
   it('explains a refused key and a reader that is not running', async () => {

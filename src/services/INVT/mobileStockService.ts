@@ -21,6 +21,8 @@ export interface ReceiveMobileUnit {
   osVersion?: string;
   buildNumber?: string;
   securityPatch?: string;
+  /** for an iPhone (needed): PTA, Non-PTA or JV */
+  ptaStatus?: string;
   usbDeviceId?: string;
   specsJson?: string;
   notes?: string;
@@ -64,6 +66,8 @@ export interface DeviceUnit {
   osVersion?: string | null;
   buildNumber?: string | null;
   securityPatch?: string | null;
+  /** for an iPhone: PTA, Non-PTA or JV */
+  ptaStatus?: string | null;
   notes?: string | null;
   receivedAt: string;
   createdBy?: string | null;

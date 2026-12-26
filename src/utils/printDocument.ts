@@ -1,4 +1,5 @@
-import { REPORT_LOGOS, REPORT_FOOTER } from '../components/common/LetterheadLogos';
+import { REPORT_FOOTER } from '../components/common/LetterheadLogos';
+import { BRAND } from '../config/brand';
 
 /** Escape text for safe use inside generated print HTML */
 export const esc = (v: unknown): string =>
@@ -16,12 +17,13 @@ export function openPrintWindow(): Window | null {
 
 /**
  * Writes a document on the company letterhead into a print window and prints it:
- * left logo | heading + subheading | right logo, then the given body HTML.
+ * shop name | heading + subheading, then the given body HTML, with the address band at the bottom of each page.
  * `bodyHtml` must already be escaped (use `esc` for any user data).
  * Pass `target` (from openPrintWindow) when the window was opened before the data loaded.
  */
-/** The company's round stamp, printed on the "Authorised signature" line of documents sent to customers / suppliers */
-const COMPANY_STAMP = '/assets/img/company-stamp.png';
+/** The shop's round stamp (drawn, no image), printed on the "Authorised signature" line of documents sent to customers / suppliers */
+const stampHtml = () =>
+  `<span id="co-stamp" class="stamp-corner"><span class="stamp-in"><b>${esc(BRAND.name)}</b><i>${esc(BRAND.city)}</i></span></span>`;
 
 export function printDocument(title: string, heading: string, subheading: string, bodyHtml: string, target?: Window | null,
   options?: { /** print the company stamp on the authorised signature (else the company's signature line) */ stamp?: boolean }) {
@@ -35,18 +37,19 @@ export function printDocument(title: string, heading: string, subheading: string
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     *{box-sizing:border-box}
     body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#222;margin:24px;font-size:13px}
-    .lh{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:16px}
-    .lh img{height:120px;width:174px;object-fit:contain}
-    .lh img.r-logo{height:auto;width:140px}
+    .lh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:16px}
+    .lh .brand{font-size:26px;font-weight:800;letter-spacing:.5px;color:${BRAND.color};line-height:1.1}
+    .lh .brand small{display:block;font-size:13px;font-weight:400;letter-spacing:0;color:#555;margin-top:2px}
     .page{width:100%;border:none}.page>tbody>tr>td,.page>tfoot>tr>td{border:none;padding:0}
     .ft-space{height:110px}
     /* company stamp: on the signature line (moved there by the script below); bottom-left only if the document has no signature line */
-    .stamp-sign{position:absolute;left:50%;bottom:calc(100% - 26px);transform:translateX(-50%) rotate(-8deg);width:92px;height:92px;opacity:.9;pointer-events:none}
-    .stamp-corner{position:fixed;left:26px;bottom:98px;width:92px;height:92px;opacity:.9;pointer-events:none}
+    .stamp-sign,.stamp-corner{width:104px;height:104px;border:3px double ${BRAND.color};border-radius:50%;color:${BRAND.color};display:flex;align-items:center;justify-content:center;opacity:.9;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .stamp-sign{position:absolute;left:50%;bottom:calc(100% - 26px);transform:translateX(-50%) rotate(-8deg)}
+    .stamp-corner{position:fixed;left:26px;bottom:98px}
+    .stamp-in{display:block;text-align:center;line-height:1.15}.stamp-in b{display:block;font-size:10px;letter-spacing:0}.stamp-in i{display:block;font-style:normal;font-size:9px;text-transform:uppercase;letter-spacing:1px}
     .has-stamp .sign{margin-top:84px}
     .ft{position:fixed;left:0;right:0;bottom:20px;height:50px;background:${REPORT_FOOTER.color};color:#fff;display:flex;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .ft .badge{width:88px;height:88px;margin-left:56px;flex:none}
-    .ft .addr{display:flex;align-items:center;gap:8px;margin-left:24px;font-size:15px;line-height:1.2}
+    .ft .addr{display:flex;align-items:center;gap:8px;margin-left:56px;font-size:15px;line-height:1.2}
     .ft .addr img,.ft .wa img{width:22px;height:22px}
     .ft .wa{margin-left:auto;margin-right:56px;display:flex;align-items:center;gap:8px;font-size:20px}
     .lh .t{text-align:center}.lh .t h1{font-size:24px;letter-spacing:1px;margin:0}.lh .t div{font-size:15px;margin-top:4px}
@@ -59,14 +62,13 @@ export function printDocument(title: string, heading: string, subheading: string
     @media print{body{margin:10mm}}
   </style></head><body${options?.stamp ? ' class="has-stamp"' : ''}>
     <div class="lh">
-      <img src="${origin}${REPORT_LOGOS.left}" alt="">
+      <div class="brand">${esc(BRAND.name)}<small>${esc(BRAND.city)}</small></div>
       <div class="t"><h1>${esc(heading)}</h1>${subheading ? `<div>${esc(subheading)}</div>` : ''}</div>
-      <img class="r-logo" src="${origin}${REPORT_LOGOS.right}" alt="">
+      <div></div>
     </div>
     <table class="page"><tbody><tr><td>${bodyHtml}</td></tr></tbody><tfoot><tr><td><div class="ft-space"></div></td></tr></tfoot></table>
-    ${options?.stamp ? `<img id="co-stamp" class="stamp-corner" src="${origin}${COMPANY_STAMP}" alt="">` : ''}
+    ${options?.stamp ? stampHtml() : ''}
     <div class="ft">
-      <img class="badge" src="${origin}${REPORT_FOOTER.badge}" alt="">
       <div class="addr"><img src="${origin}${REPORT_FOOTER.pinIcon}" alt=""><div>${REPORT_FOOTER.addressLines.map(esc).join('<br>')}</div></div>
       <div class="wa"><img src="${origin}${REPORT_FOOTER.whatsappIcon}" alt="">${esc(REPORT_FOOTER.whatsapp)}</div>
     </div>

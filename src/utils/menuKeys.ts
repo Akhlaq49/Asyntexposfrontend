@@ -37,7 +37,7 @@ function collectPaths(item: { path?: string; children?: any[] }): string[] {
   return paths;
 }
 
-type AnyItem = { title: string; path?: string; group?: boolean; children?: AnyItem[] };
+type AnyItem = { title: string; path?: string; samePageAs?: string; group?: boolean; children?: AnyItem[] };
 
 /**
  * The items that carry a permission in a section: its top-level items, except that a folder
@@ -74,13 +74,19 @@ export function getMenuKeysBySection(): { header: string; items: { key: string; 
 /**
  * Build a map from path → menuKey for route-level permission checks.
  * A page listed in two places (e.g. Profit & Loss under Dashboard and under Accounting) keeps the key of the
- * later one, its home section: the sections are read in menu order and a later entry wins.
+ * later one, its home section: the sections are read in menu order and a later entry wins. An entry with its own
+ * address for another page (samePageAs) takes the key of that page.
  */
 export function buildPathToKeyMap(): Record<string, string> {
   const map: Record<string, string> = {};
   for (const mk of getAllMenuKeys()) {
     for (const p of mk.paths) map[p] = mk.key;
   }
+  const alias = (items: AnyItem[]) => items.forEach((i) => {
+    if (i.path && i.samePageAs && map[i.samePageAs]) map[i.path] = map[i.samePageAs];
+    if (i.children) alias(i.children);
+  });
+  for (const section of menuData) alias(section.items as AnyItem[]);
   return map;
 }
 

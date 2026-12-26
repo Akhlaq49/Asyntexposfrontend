@@ -3,7 +3,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import i18n from '../i18n';
 import { urlToDataUrl } from './pdfWhatsappShare';
-import { REPORT_LOGOS, REPORT_FOOTER } from '../components/common/LetterheadLogos';
+import { REPORT_FOOTER } from '../components/common/LetterheadLogos';
+import { BRAND } from '../config/brand';
 
 // Helper to get a translated string, falling back to the provided default
 const pt = (key: string, fallback: string, options?: Record<string, any>): string => {
@@ -60,8 +61,6 @@ export function exportToExcel(
  * @param title - Report title shown at the top
  * @param summaryRows - Optional key-value summary rows to show before the table
  */
-// Corner logos shown at the top-left (One Touch) / top-right (Smartinn) of every report PDF
-const CORNER_LOGOS = REPORT_LOGOS;
 type LoadedImage = { data: string; width: number; height: number };
 const imageCache: Record<string, Promise<LoadedImage | null>> = {};
 
@@ -132,35 +131,42 @@ export async function exportToPDF(
 
   const pageHeight = doc.internal.pageSize.getHeight();
 
-  // Letterhead on every page: One Touch top-left (34mm tall), smaller Smartinn banner top-right (38mm wide),
-  // centred on the One Touch logo like the printed letterhead
-  const [leftLogo, rightLogo, fBadge, fPin, fWhatsapp] = await Promise.all([
-    loadImage(CORNER_LOGOS.left), loadImage(CORNER_LOGOS.right),
-    loadImage(REPORT_FOOTER.badge, true), loadImage(REPORT_FOOTER.pinIcon, true), loadImage(REPORT_FOOTER.whatsappIcon, true),
+  // Letterhead on every page: the shop's name top-left, the address band at the bottom
+  const [fPin, fWhatsapp] = await Promise.all([
+    loadImage(REPORT_FOOTER.pinIcon, true), loadImage(REPORT_FOOTER.whatsappIcon, true),
   ]);
-  const logoHeight = 34;
-  const rightLogoWidth = 38;
+  // the shop's name top-left on every page, where the logos used to be
+  const brandSize = 18;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(brandSize);
+  const brandW = doc.getTextWidth(BRAND.name);
   const drawLetterhead = () => {
-    if (leftLogo) doc.addImage(leftLogo.data, 'JPEG', 14, 8, logoHeight * (leftLogo.width / leftLogo.height), logoHeight);
-    if (rightLogo) {
-      const h = rightLogoWidth * (rightLogo.height / rightLogo.width);
-      doc.addImage(rightLogo.data, 'JPEG', pageWidth - 14 - rightLogoWidth, 8 + (logoHeight - h) / 2, rightLogoWidth, h);
-    }
+    const font = doc.getFont(), size = doc.getFontSize();
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(brandSize);
+    doc.setTextColor(BRAND.color);
+    doc.text(BRAND.name, 14, 21);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(90, 90, 90);
+    doc.text(BRAND.city, 14, 27);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont(font.fontName, font.fontStyle);
+    doc.setFontSize(size);
   };
 
-  // Green address band at the bottom of every page, with the round One Touch badge overlapping it
+  // Address band in the shop's colour at the bottom of every page
   const bandH = 13;
   const bandY = pageHeight - 24;
   const drawFooter = () => {
     doc.setFillColor(REPORT_FOOTER.color);
     doc.rect(0, bandY, pageWidth, bandH, 'F');
-    const badge = 24, mid = bandY + bandH / 2;
-    if (fBadge) doc.addImage(fBadge.data, 'PNG', 16, mid - badge / 2, badge, badge);
-    if (fPin) doc.addImage(fPin.data, 'PNG', 46, mid - 3.5, 7, 7);
+    const mid = bandY + bandH / 2;
+    if (fPin) doc.addImage(fPin.data, 'PNG', 16, mid - 3.5, 7, 7);
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
-    doc.text(REPORT_FOOTER.addressLines, 55, mid - 1.2, { lineHeightFactor: 1.15 });
+    doc.text(REPORT_FOOTER.addressLines, 25, mid - 1.2, { lineHeightFactor: 1.15 });
     doc.setFontSize(14);
     const phoneX = pageWidth - 16;
     doc.text(REPORT_FOOTER.whatsapp, phoneX, mid + 1.8, { align: 'right' });
@@ -179,13 +185,10 @@ export async function exportToPDF(
   }
   const thumb = 12; // mm
 
-  // Title (centred between the logos)
+  // Title, centred; long titles shrink so they clear the shop's name on both sides
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  // shrink long titles so they stay between the two logos
-  const leftW = leftLogo ? logoHeight * (leftLogo.width / leftLogo.height) : 0;
-  const rightW = rightLogo ? rightLogoWidth : 0;
-  const titleRoom = pageWidth - 28 - leftW - rightW - 8;
+  const titleRoom = pageWidth - 28 - 2 * brandW - 8;
   let titleSize = 16;
   while (titleSize > 10 && doc.getTextWidth(title) > titleRoom) { titleSize -= 1; doc.setFontSize(titleSize); }
   doc.text(title, pageWidth / 2, 23, { align: 'center' });

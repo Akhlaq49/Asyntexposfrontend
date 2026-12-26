@@ -234,7 +234,8 @@ export const readingFromDevice = (d: UsbDeviceDetails): MobileReading => {
   if (!serialNumber && !imei) missing.push('Serial / IMEI');
   else if (!imei) missing.push('IMEI');
   if (!model) missing.push('Model');
-  if (!ramGb) missing.push('RAM');
+  // an iPhone does not share its RAM, and it is not asked for one
+  if (!ramGb && !isIphoneSpecs(specs)) missing.push('RAM');
   if (!storageGb) missing.push('Storage');
 
   return {
@@ -256,3 +257,7 @@ export const readingFromDevice = (d: UsbDeviceDetails): MobileReading => {
     raw: d,
   };
 };
+
+/** The phone is an iPhone (read by the reader, or typed by hand as Apple / iPhone) */
+export const isIphoneSpecs = (s: Pick<MobileSpecs, 'brand' | 'manufacturer' | 'model' | 'productName'>): boolean =>
+  /\bapple\b/i.test(`${s.brand} ${s.manufacturer}`) || /iphone/i.test(`${s.model} ${s.productName}`);

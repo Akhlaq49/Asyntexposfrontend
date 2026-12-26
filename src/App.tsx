@@ -196,6 +196,8 @@ function App() {
           <Route path="/account-ledger/:id" element={<AccountLedger />} />
           <Route path="/ledger-trial-balance" element={<LedgerTrialBalance />} />
           <Route path="/ledger-profit-loss" element={<LedgerProfitLoss />} />
+          {/* the same page, opened from Dashboard: its own address so only that menu entry is highlighted */}
+          <Route path="/dashboard-profit-loss" element={<LedgerProfitLoss />} />
           <Route path="/ledger-balance-sheet" element={<LedgerBalanceSheet />} />
           <Route path="/accounting-settings" element={<AccountingSettings />} />
           <Route path="/expense-category" element={<ExpenseCategory />} />

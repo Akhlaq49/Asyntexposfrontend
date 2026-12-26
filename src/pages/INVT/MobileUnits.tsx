@@ -120,7 +120,7 @@ const MobileUnits: React.FC = () => {
                       {u.serialNumber && <small className="text-muted">S/N {u.serialNumber}</small>}
                     </td>
                     <td>{u.color || '-'}</td>
-                    <td>{u.condition}</td>
+                    <td>{u.condition}{u.ptaStatus && <div><small className="text-muted">{u.ptaStatus}</small></div>}</td>
                     <td>{u.batteryHealthPercent != null ? `${u.batteryHealthPercent}%` : '-'}</td>
                     <td><span className={`badge ${STATUS[u.status]?.cls ?? 'bg-light text-dark'}`}>{STATUS[u.status]?.label ?? u.status}</span></td>
                     <td className="text-end">{money(u.purchaseCost)}</td>
@@ -152,7 +152,7 @@ const MobileUnits: React.FC = () => {
                     {([
                       ['IMEI 1', selected.imei], ['IMEI 2', selected.imei2], ['Serial number', selected.serialNumber],
                       ['RAM / Storage', selected.ramGb || selected.storageGb ? `${selected.ramGb ?? '?'} GB / ${selected.storageGb ?? '?'} GB` : null],
-                      ['Color', selected.color], ['Condition', selected.condition], ['Status', STATUS[selected.status]?.label ?? selected.status],
+                      ['Color', selected.color], ['Condition', selected.condition], ['PTA status', selected.ptaStatus], ['Status', STATUS[selected.status]?.label ?? selected.status],
                       ['OS', selected.osVersion], ['Build', selected.buildNumber], ['Security patch', selected.securityPatch],
                       ['Battery health', selected.batteryHealthPercent != null ? `${selected.batteryHealthPercent}%` : null],
                       ['Battery cycles', selected.batteryCycleCount != null ? String(selected.batteryCycleCount) : null],

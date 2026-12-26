@@ -11,8 +11,9 @@ import {
   type MobileProductMatch,
   type MobileStockReceipt,
 } from '../../services/INVT/mobileStockService';
-import type { MobileReading, MobileSpecs } from '../../services/INVT/usbDeviceService';
+import { isIphoneSpecs, type MobileReading, type MobileSpecs } from '../../services/INVT/usbDeviceService';
 import { showError } from '../../utils/alertUtils';
+import { iphoneColors } from '../../utils/iphoneColors';
 
 /** One phone on the list, before it is saved */
 interface Line {
@@ -29,6 +30,8 @@ interface Line {
   osVersion: string;
   buildNumber: string;
   securityPatch: string;
+  /** for an iPhone: PTA, Non-PTA or JV */
+  ptaStatus: string;
   batteryHealthPercent: number | null;
   batteryCycleCount: number | null;
   batteryLevelPercent: number | null;
@@ -51,17 +54,21 @@ const num = (s: string) => (s.trim() === '' ? 0 : Number(s) || 0);
 const intOrNull = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.floor(Number(s) || 0)) || null);
 const today = () => new Date().toISOString().split('T')[0];
 
-const SPEC_FIELDS: { key: keyof MobileSpecs; label: string; type?: 'number' }[] = [
+/** notIphone: an iPhone does not share it over USB, so the field is left out for an iPhone instead of typed by hand */
+/** An iPhone's PTA status: registered with the PTA, not registered, or JV */
+const PTA_STATUSES = ['PTA', 'Non-PTA', 'JV'];
+
+const SPEC_FIELDS: { key: keyof MobileSpecs; label: string; type?: 'number'; notIphone?: boolean }[] = [
   { key: 'chipset', label: 'Chipset' },
-  { key: 'cpuCores', label: 'CPU cores', type: 'number' },
+  { key: 'cpuCores', label: 'CPU cores', type: 'number', notIphone: true },
   { key: 'operatingSystem', label: 'Operating system' },
-  { key: 'displaySize', label: 'Display size' },
-  { key: 'displayResolution', label: 'Resolution' },
-  { key: 'refreshRateHz', label: 'Refresh rate (Hz)', type: 'number' },
-  { key: 'rearCamera', label: 'Rear camera' },
-  { key: 'frontCamera', label: 'Front camera' },
+  { key: 'displaySize', label: 'Display size', notIphone: true },
+  { key: 'displayResolution', label: 'Resolution', notIphone: true },
+  { key: 'refreshRateHz', label: 'Refresh rate (Hz)', type: 'number', notIphone: true },
+  { key: 'rearCamera', label: 'Rear camera', notIphone: true },
+  { key: 'frontCamera', label: 'Front camera', notIphone: true },
   { key: 'batteryCapacityMah', label: 'Battery (mAh)', type: 'number' },
-  { key: 'network', label: 'Network' },
+  { key: 'network', label: 'Network', notIphone: true },
 ];
 
 const MobileStockIn: React.FC = () => {
@@ -148,6 +155,7 @@ const MobileStockIn: React.FC = () => {
       osVersion: r.osVersion,
       buildNumber: r.buildNumber,
       securityPatch: r.securityPatch,
+      ptaStatus: '',
       batteryHealthPercent: r.batteryHealthPercent,
       batteryCycleCount: r.batteryCycleCount,
       batteryLevelPercent: r.batteryLevelPercent,
@@ -162,7 +170,7 @@ const MobileStockIn: React.FC = () => {
   const addManual = () =>
     addLine({
       key: `manual-${Date.now()}`, specs: emptySpecs(), serialNumber: '', imei: '', imei2: '', color: '', condition: 'New',
-      purchasePrice: '', salePrice: '', osVersion: '', buildNumber: '', securityPatch: '', batteryHealthPercent: null,
+      purchasePrice: '', salePrice: '', osVersion: '', buildNumber: '', securityPatch: '', ptaStatus: '', batteryHealthPercent: null,
       batteryCycleCount: null, batteryLevelPercent: null, missing: [], match: null, note: 'Typed in (not read from the phone).', open: true,
     });
 
@@ -179,6 +187,7 @@ const MobileStockIn: React.FC = () => {
       if (l.imei.trim() && !/^\d{14,16}$/.test(l.imei.replace(/[\s-]/g, ''))) p.push(`${n}: an IMEI is 15 digits.`);
       if (!l.match && !l.specs.model.trim()) p.push(`${n}: enter the model.`);
       if (num(l.purchasePrice) <= 0) p.push(`${n}: enter the purchase price.`);
+      if (isIphoneSpecs(l.specs) && !l.ptaStatus) p.push(`${n}: choose whether the iPhone is PTA, Non-PTA or JV.`);
     });
     return p;
   }, [lines, supplier]);
@@ -200,7 +209,7 @@ const MobileStockIn: React.FC = () => {
         notes: notes || undefined,
         units: [...lines].reverse().map((l) => ({
           productId: l.match?.productId ?? null,
-          specs: { ...l.specs },
+          specs: { ...l.specs, ramGb: isIphoneSpecs(l.specs) ? null : l.specs.ramGb },
           serialNumber: l.serialNumber.trim() || undefined,
           imei: l.imei.trim() || undefined,
           imei2: l.imei2.trim() || undefined,
@@ -213,6 +222,7 @@ const MobileStockIn: React.FC = () => {
           osVersion: l.osVersion || undefined,
           buildNumber: l.buildNumber || undefined,
           securityPatch: l.securityPatch || undefined,
+          ptaStatus: isIphoneSpecs(l.specs) ? l.ptaStatus || undefined : undefined,
           usbDeviceId: l.usbDeviceId,
           specsJson: l.specsJson,
         })),
@@ -356,22 +366,45 @@ const MobileStockIn: React.FC = () => {
                       <label className="form-label small mb-0">Model</label>
                       <input className="form-control form-control-sm" value={l.specs.model} onChange={(e) => updateSpecs(l.key, { model: e.target.value })} onBlur={() => rematch(l)} />
                     </div>
-                    <div className="col-md-2">
-                      <label className="form-label small mb-0">RAM (GB)</label>
-                      <input type="number" min={0} className="form-control form-control-sm" value={l.specs.ramGb ?? ''} onChange={(e) => updateSpecs(l.key, { ramGb: intOrNull(e.target.value) })} onBlur={() => rematch(l)} />
-                    </div>
+                    {/* an iPhone does not share its RAM: it is not asked */}
+                    {!isIphoneSpecs(l.specs) && (
+                      <div className="col-md-2">
+                        <label className="form-label small mb-0">RAM (GB)</label>
+                        <input type="number" min={0} className="form-control form-control-sm" value={l.specs.ramGb ?? ''} onChange={(e) => updateSpecs(l.key, { ramGb: intOrNull(e.target.value) })} onBlur={() => rematch(l)} />
+                      </div>
+                    )}
                     <div className="col-md-2">
                       <label className="form-label small mb-0">Storage (GB)</label>
                       <input type="number" min={0} className="form-control form-control-sm" value={l.specs.storageGb ?? ''} onChange={(e) => updateSpecs(l.key, { storageGb: intOrNull(e.target.value) })} onBlur={() => rematch(l)} />
                     </div>
                     <div className="col-md-2">
                       <label className="form-label small mb-0">Color</label>
-                      <input className="form-control form-control-sm" value={l.color} maxLength={100} onChange={(e) => update(l.key, { color: e.target.value })} />
+                      {(() => {
+                        // an iPhone: only the colours its model came in; another phone: typed
+                        const colors = iphoneColors(`${l.specs.model} ${l.specs.productName} ${l.match?.productName ?? ''}`);
+                        if (!colors) return <input className="form-control form-control-sm" value={l.color} maxLength={100} onChange={(e) => update(l.key, { color: e.target.value })} />;
+                        const options = l.color && !colors.includes(l.color) ? [l.color, ...colors] : colors;
+                        return (
+                          <select className="form-select form-select-sm" value={l.color} onChange={(e) => update(l.key, { color: e.target.value })}>
+                            <option value="">Choose...</option>
+                            {options.map((c) => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        );
+                      })()}
                     </div>
                     {!l.match && (
                       <div className="col-md-6">
                         <label className="form-label small mb-0">Product name</label>
                         <input className="form-control form-control-sm" value={l.specs.productName} maxLength={300} onChange={(e) => updateSpecs(l.key, { productName: e.target.value })} />
+                      </div>
+                    )}
+                    {isIphoneSpecs(l.specs) && (
+                      <div className="col-md-2">
+                        <label className="form-label small mb-0">PTA status <span className="text-danger">*</span></label>
+                        <select className="form-select form-select-sm" value={l.ptaStatus} onChange={(e) => update(l.key, { ptaStatus: e.target.value })}>
+                          <option value="">Choose...</option>
+                          {PTA_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
                       </div>
                     )}
                     <div className="col-md-2">
@@ -407,7 +440,7 @@ const MobileStockIn: React.FC = () => {
 
                   {l.open && (
                     <div className="row g-2 mt-1 pt-2 border-top">
-                      {SPEC_FIELDS.map((f) => (
+                      {SPEC_FIELDS.filter((f) => !(f.notIphone && isIphoneSpecs(l.specs))).map((f) => (
                         <div className="col-md-3" key={f.key}>
                           <label className="form-label small mb-0">{f.label}</label>
                           <input
@@ -422,10 +455,13 @@ const MobileStockIn: React.FC = () => {
                         <label className="form-label small mb-0">OS version / build</label>
                         <input className="form-control form-control-sm" value={l.osVersion} onChange={(e) => update(l.key, { osVersion: e.target.value })} />
                       </div>
-                      <div className="col-md-3">
-                        <label className="form-label small mb-0">Security patch</label>
-                        <input className="form-control form-control-sm" value={l.securityPatch} onChange={(e) => update(l.key, { securityPatch: e.target.value })} />
-                      </div>
+                      {/* iOS has no separate security patch: its fixes come with the iOS version */}
+                      {!isIphoneSpecs(l.specs) && (
+                        <div className="col-md-3">
+                          <label className="form-label small mb-0">Security patch</label>
+                          <input className="form-control form-control-sm" value={l.securityPatch} onChange={(e) => update(l.key, { securityPatch: e.target.value })} />
+                        </div>
+                      )}
                       {l.batteryLevelPercent != null && (
                         <div className="col-md-3 small text-muted d-flex align-items-end">Battery level now {l.batteryLevelPercent}%</div>
                       )}

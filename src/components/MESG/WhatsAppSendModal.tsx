@@ -6,6 +6,7 @@ import {
 } from '../../utils/pdfWhatsappShare';
 import { sendWhatsAppTextAndDocument, uploadSharePdf } from '../../services/MESG/whatsappService';
 import LetterheadLogos from '../common/LetterheadLogos';
+import { BRAND, brandAddress } from '../../config/brand';
 
 /** Optional full repayment schedule to render in PDF */
 interface PlanScheduleEntry {
@@ -313,8 +314,7 @@ const WhatsAppSendModal: React.FC<WhatsAppSendModalProps> = ({
             <div ref={pdfContentRef} style={{ fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif", width: planData ? 700 : 400, padding: 24, background: '#fff', color: '#333' }}>
               {/* Header */}
               <LetterheadLogos height={80} style={{ borderBottom: '2px solid #25D366', paddingBottom: 12, marginBottom: 16 }}>
-                <h2 style={{ fontSize: 20, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>Asyentyx</h2>
-                <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>Lahore</div>
+                <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>{brandAddress()}<br />{BRAND.phone}</div>
               </LetterheadLogos>
 
               {planData ? (

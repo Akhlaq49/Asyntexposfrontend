@@ -20,13 +20,15 @@ describe('menu permissions', () => {
 
   it('Profit & Loss is under Dashboard too, but only for those allowed Accounting', () => {
     expect(buildPathToKeyMap()['/ledger-profit-loss']).toBe('Finance/Accounting');
+    // its own address under Dashboard, so only the entry clicked is highlighted, with the same permission
+    expect(buildPathToKeyMap()['/dashboard-profit-loss']).toBe('Finance/Accounting');
     const dashboard = (keys: string[], hidden: string[] = []) =>
       filterMenuDataByKeys(new Set(keys), new Set(hidden)).flatMap((s) => s.items).find((i) => i.title === 'Dashboard')?.children?.map((c) => c.path) ?? [];
-    expect(dashboard(['*'])).toContain('/ledger-profit-loss');
-    expect(dashboard(['Main/Dashboard', 'Finance/Accounting'])).toContain('/ledger-profit-loss');
-    expect(dashboard(['Main/Dashboard'])).not.toContain('/ledger-profit-loss');
+    expect(dashboard(['*'])).toContain('/dashboard-profit-loss');
+    expect(dashboard(['Main/Dashboard', 'Finance/Accounting'])).toContain('/dashboard-profit-loss');
+    expect(dashboard(['Main/Dashboard'])).not.toContain('/dashboard-profit-loss');
     expect(dashboard(['Main/Dashboard'])).toContain('/admin-dashboard');
-    expect(dashboard(['*'], ['Finance/Accounting'])).not.toContain('/ledger-profit-loss');
+    expect(dashboard(['*'], ['Finance/Accounting'])).not.toContain('/dashboard-profit-loss');
   });
 
   it('an admin sees everything', () => {

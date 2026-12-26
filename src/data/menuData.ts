@@ -21,6 +21,11 @@ export interface SubmenuItem {
   icon?: string;
   iconType?: 'tabler' | 'feather';
   path?: string;
+  /**
+   * The page at this path is the one at samePageAs, under its own address so only the entry clicked is highlighted;
+   * who may open it is decided by the item of samePageAs
+   */
+  samePageAs?: string;
   hideInSidebar?: boolean;
   children?: (SubMenuItem | SubmenuItem)[];
 }
@@ -41,8 +46,9 @@ const menuData: MenuSection[] = [
         children: [
           { title: 'Admin Dashboard', path: '/admin-dashboard' },
           { title: 'Rights', path: '/user-dashboard' },
-          // the same page as Finance > Accounting > Profit & Loss; who may open it is still decided by Accounting
-          { title: 'Profit & Loss', path: '/ledger-profit-loss' },
+          // the same page as Finance > Accounting > Profit & Loss, at its own address so only the entry clicked is
+          // highlighted; who may open it is still decided by Accounting
+          { title: 'Profit & Loss', path: '/dashboard-profit-loss', samePageAs: '/ledger-profit-loss' },
           // { title: 'Sales Dashboard', path: '/sales-dashboard' },
         ],
       },

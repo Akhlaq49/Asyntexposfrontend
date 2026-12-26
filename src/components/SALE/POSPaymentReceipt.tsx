@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { downloadPdf, shareViaWhatsApp, sendViaWhatsAppCloudApi, isWhatsAppCloudConfigured } from '../../utils/pdfWhatsappShare';
 import { mediaUrl } from '../../services/api';
+import { BRAND, brandAddress } from '../../config/brand';
 
 /* ---- types expected from POSOrders ---- */
 export interface ReceiptSaleItem {
@@ -102,9 +103,6 @@ const POSPaymentReceipt: React.FC<POSPaymentReceiptProps> = ({ sale, payment, on
           .items-table th { background: #f5f5f5; font-weight: 700; font-size: 12px; text-transform: uppercase; }
           .footer-bar { text-align: center; background: #333; color: #fff; padding: 10px; border-radius: 4px; font-size: 12px; margin-top: 14px; font-weight: 600; }
           .pos-hdr{display:flex;flex-direction:column;align-items:center;width:100%}
-          .pos-hdr-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%}
-          .pos-logo{width:110px;height:110px;border-radius:50%;object-fit:contain;border:2px solid #4a90d9}
-          .pos-corner{width:140px;height:100px;object-fit:contain}.pos-corner-left{justify-self:start}.pos-corner-right{justify-self:end}
           .pos-cust-img{width:100px;height:100px;border-radius:50%;object-fit:contain;border:2px solid #4a90d9;justify-self:start}
           @media print { body { padding: 0; } .slip { max-width: 100%; } }
         </style>
@@ -174,13 +172,8 @@ const POSPaymentReceipt: React.FC<POSPaymentReceiptProps> = ({ sale, payment, on
         <div className="modal-content border-0 shadow-lg">
           <style>{`
             .pos-hdr{display:flex;flex-direction:column;align-items:center;width:100%}
-            .pos-hdr-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%}
-            .pos-logo{width:110px;height:110px;border-radius:50%;object-fit:contain;border:2px solid #4a90d9}
-            .pos-corner{width:140px;height:100px;object-fit:contain}.pos-corner-left{justify-self:start}.pos-corner-right{justify-self:end}
             .pos-cust-img{width:100px;height:100px;border-radius:50%;object-fit:contain;border:2px solid #4a90d9;justify-self:start}
             @media(max-width:380px){
-              .pos-corner{width:96px!important;height:68px!important}
-              .pos-logo{width:80px!important;height:80px!important}
               .pos-cust-img{width:72px!important;height:72px!important}
             }
           `}</style>
@@ -214,12 +207,8 @@ const POSPaymentReceipt: React.FC<POSPaymentReceiptProps> = ({ sale, payment, on
               <div className="slip" style={{ fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif", maxWidth: 460, margin: '0 auto', padding: 24, lineHeight: 1.5 }}>
                 {/* Header */}
                 <div className="pos-hdr" style={{ paddingBottom: 18, borderBottom: '2px solid #e0e0e0', marginBottom: 18 }}>
-                  <div className="pos-hdr-row">
-                    <img src="/assets/img/receipt-left.jpeg" alt="" className="pos-corner pos-corner-left" style={{ width: 140, height: 100, objectFit: 'contain', justifySelf: 'start' }} />
-                    <img src="/assets/img/logo-small.png" alt="Logo" className="pos-logo" style={{ width: 110, height: 110, borderRadius: '50%', objectFit: 'contain', border: '2px solid #4a90d9' }} />
-                    <img src="/assets/img/receipt-right.jpeg" alt="" className="pos-corner pos-corner-right" style={{ width: 140, height: 100, objectFit: 'contain', justifySelf: 'end' }} />
-                  </div>
-                  <div style={{ textAlign: 'center', marginTop: 8, fontSize: 12, color: '#666', width: '100%' }}>Near Adda Agency Danwran (Lodhran) | 03008694092</div>
+                  <div style={{ textAlign: 'center', fontSize: 30, fontWeight: 800, letterSpacing: 0.5, color: BRAND.color, lineHeight: 1.15 }}>{BRAND.name}</div>
+                  <div style={{ textAlign: 'center', marginTop: 8, fontSize: 12, color: '#666', width: '100%' }}>{brandAddress()}<br />{BRAND.phone}</div>
                 </div>
                 <div style={{ textAlign: 'center', marginBottom: 10 }}>
                   <div style={{ display: 'inline-block', background: '#4a90d9', color: 'white', padding: '7px 28px', borderRadius: 4, fontWeight: 700, fontSize: 16 }}>

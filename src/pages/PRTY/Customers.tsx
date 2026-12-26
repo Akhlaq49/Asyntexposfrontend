@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { BRAND } from '../../config/brand';
 import { useTranslation } from 'react-i18next';
 import Swal from 'sweetalert2';
 import { MEDIA_BASE_URL } from '../../services/api';
@@ -566,7 +567,7 @@ const Customers: React.FC = () => {
         onClose={() => setWhatsappCustomer(null)}
         phoneNumber={whatsappCustomer?.phone || ''}
         recipientName={whatsappCustomer?.name || ''}
-        defaultMessage={whatsappCustomer ? `Hello ${whatsappCustomer.name},\n\nThis is a message from Asyentyx.\n\nRegards` : ''}
+        defaultMessage={whatsappCustomer ? `Hello ${whatsappCustomer.name},\n\nThis is a message from ${BRAND.name}.\n\nRegards` : ''}
         title={t('customers.message_customer')}
       />
       <Pagination currentPage={currentPage} totalItems={filtered.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />

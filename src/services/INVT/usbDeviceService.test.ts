@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marketingRamGb, marketingStorageGb, readingFromDevice, type UsbDeviceDetails } from './usbDeviceService';
+import { isIphoneSpecs, marketingRamGb, marketingStorageGb, readingFromDevice, type UsbDeviceDetails } from './usbDeviceService';
 
 const ok = <T,>(value: T, source = 'getprop') => ({ value, status: 'Available' as const, source });
 const no = <T,>() => ({ value: null as T | null, status: 'PermissionDenied' as const, reason: 'Allow USB debugging' });
@@ -87,5 +87,19 @@ describe('USB device reading -> POS product / unit', () => {
     expect(marketingStorageGb(null, 110e9)).toBe(128);
     expect(marketingStorageGb(512.1e9, null)).toBe(512);
     expect(marketingStorageGb(null, null)).toBeNull();
+  });
+});
+
+describe('isIphoneSpecs', () => {
+  const s = (p: Partial<{ brand: string; manufacturer: string; model: string; productName: string }>) =>
+    ({ brand: '', manufacturer: '', model: '', productName: '', ...p });
+  it('knows an iPhone read by the reader or typed by hand', () => {
+    expect(isIphoneSpecs(s({ brand: 'Apple', model: 'iPhone 13 Pro' }))).toBe(true);
+    expect(isIphoneSpecs(s({ manufacturer: 'Apple Inc.' }))).toBe(true);
+    expect(isIphoneSpecs(s({ productName: 'iPhone 15 128GB' }))).toBe(true);
+  });
+  it('an Android phone, or a line not filled in yet, keeps every field', () => {
+    expect(isIphoneSpecs(s({ brand: 'Vivo', model: 'V2310', productName: 'vivo V29 8GB/256GB' }))).toBe(false);
+    expect(isIphoneSpecs(s({}))).toBe(false);
   });
 });
