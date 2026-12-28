@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PhoneReadError, readPhoneOverUsb, webUsbProblem, type PhoneReadStep } from '../../services/INVT/browserPhoneReader';
 import {
+  ALLOW_LOCAL_ACCESS_TEXT,
   DEFAULT_READER_URL,
   LATEST_READER_VERSION,
   READER_SETUP_URL,
   ReaderError,
   getReaderSettings,
+  blockedText,
   isMacComputer,
   isOlderVersion,
   listIphones,
+  localAccessBlocked,
   macInstallCommand,
   pairReader,
   readIphone,
@@ -46,6 +49,8 @@ const iphoneName = (d: ReaderDevice) => d.model?.value || d.deviceName?.value ||
 
 /** How long the page keeps looking for the reader after "Install iPhone reader" was pressed */
 const INSTALL_WAIT_MS = 15 * 60_000;
+/** After this long without the reader answering, the install box also says how to unblock the browser */
+const SLOW_INSTALL_MS = 45_000;
 /** How often the page looks for an installed reader while this browser is not connected to one */
 const AUTO_CONNECT_MS = 5000;
 
@@ -65,6 +70,8 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
   /** waiting for the downloaded Setup to finish: the page pairs with the reader by itself */
   const [installing, setInstalling] = useState(false);
   const [pairMessage, setPairMessage] = useState<string | null>(null);
+  /** the Setup takes long or is done, but the page still can't reach the reader */
+  const [slowInstall, setSlowInstall] = useState(false);
   const busy = useRef(false);
   const versionChecked = useRef<string | null>(null);
   const androidProblem = webUsbProblem();
@@ -123,6 +130,11 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
         setSettings(getReaderSettings());
         return true;
       }
+      // no answer: when the browser blocks this website, waiting won't help, so say how to allow it
+      if (await localAccessBlocked()) {
+        setInstalling(false);
+        setPairMessage(blockedText());
+      }
     } catch (e) {
       setPairMessage(e instanceof ReaderError ? e.message : 'The iPhone reader could not be connected.');
     }
@@ -142,14 +154,16 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
   }, [installing, reader.status, tryPair]);
 
   useEffect(() => {
+    setSlowInstall(false);
     if (!installing) return;
     const started = Date.now();
     const t = window.setInterval(() => {
       if (Date.now() - started > INSTALL_WAIT_MS) {
         setInstalling(false);
-        setPairMessage('The iPhone reader was not found. Run the downloaded Setup, then press "Connect" below.');
+        setPairMessage(`The iPhone reader did not answer this page. If the Setup said it is done or already installed, ${ALLOW_LOCAL_ACCESS_TEXT}. Otherwise run the downloaded Setup again.`);
         return;
       }
+      if (Date.now() - started > SLOW_INSTALL_MS) setSlowInstall(true);
       tryPair();
     }, 3000);
     return () => window.clearInterval(t);
@@ -163,7 +177,8 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
 
   const connectInstalled = async () => {
     setPairMessage(null);
-    if (!(await tryPair())) setPairMessage((m) => m || 'No iPhone reader is running on this computer yet. Press "Install iPhone reader".');
+    if (!(await tryPair()))
+      setPairMessage((m) => m || `The iPhone reader is not answering this page. If it is installed already, ${ALLOW_LOCAL_ACCESS_TEXT}. Otherwise press "Install iPhone reader".`);
   };
 
   const done = (reading: MobileReading) => {
@@ -345,6 +360,12 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
                 <li>Press <em>Yes</em> when Windows asks for permission. It installs everything, Apple's iPhone driver too.</li>
                 <li>If the browser asks to allow access to "devices on your local network", press <em>Allow</em>.</li>
               </ol>
+            )}
+            {slowInstall && (
+              <div className="alert alert-warning py-2 px-2 my-2">
+                <strong>Setup done (or "already installed") but still waiting?</strong> The reader is fine; the browser is
+                blocking this website from it. To allow it: {ALLOW_LOCAL_ACCESS_TEXT}.
+              </div>
             )}
             This page connects by itself when it is done.{' '}
             <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setInstalling(false)}>

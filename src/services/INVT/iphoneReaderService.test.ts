@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LATEST_READER_VERSION, ReaderError, getReaderSettings, isMacComputer, isOlderVersion, listIphones, macInstallCommand, pairReader, readIphone, readerConfigured, readerVersion, saveReaderSettings } from './iphoneReaderService';
+import { LATEST_READER_VERSION, ReaderError, getReaderSettings, isMacComputer, localAccessBlocked, isOlderVersion, listIphones, macInstallCommand, pairReader, readIphone, readerConfigured, readerVersion, saveReaderSettings } from './iphoneReaderService';
 
 const av = (value: unknown, source = 'lockdown') => ({ value, status: 'Available', source });
 const na = { value: null, status: 'NotAvailable', reason: 'n/a' };
@@ -170,5 +170,33 @@ describe('iPhone reader on a Mac', () => {
     expect(macInstallCommand('https://pos.novaphonesbwp.com/')).toBe(
       'curl -fsSL https://pos.novaphonesbwp.com/downloads/install-mac.sh | bash -s -- https://pos.novaphonesbwp.com',
     );
+  });
+});
+
+describe('browser blocking the reader', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const withPermission = (states: Record<string, PermissionState | 'unknown'>) =>
+    vi.stubGlobal('navigator', {
+      permissions: {
+        query: ({ name }: { name: string }) =>
+          states[name] === undefined || states[name] === 'unknown' ? Promise.reject(new TypeError('unknown permission')) : Promise.resolve({ state: states[name] }),
+      },
+    });
+
+  it('sees when this website is not allowed to reach the computer', async () => {
+    withPermission({ 'local-network-access': 'denied' });
+    expect(await localAccessBlocked()).toBe(true);
+    withPermission({ 'local-network-access': 'unknown', 'loopback-network': 'denied' });
+    expect(await localAccessBlocked()).toBe(true);
+  });
+
+  it('is not blocked when allowed, still to be asked, or unknown to the browser', async () => {
+    withPermission({ 'local-network-access': 'granted' });
+    expect(await localAccessBlocked()).toBe(false);
+    withPermission({ 'local-network-access': 'prompt' });
+    expect(await localAccessBlocked()).toBe(false);
+    withPermission({});
+    expect(await localAccessBlocked()).toBe(false);
   });
 });

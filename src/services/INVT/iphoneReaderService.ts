@@ -73,8 +73,33 @@ export class ReaderError extends Error {
   }
 }
 
+/** How to let this website reach the reader: Chrome / Edge ask each website once ("local network access") */
+export const ALLOW_LOCAL_ACCESS_TEXT =
+  'click the icon left of the web address > Site settings > "Local network access" (or "Apps on device") > Allow, then reload this page';
+
 const OFFLINE_TEXT =
-  'The iPhone reader is not running on this computer. Press "Install iPhone reader" (or restart the computer), and allow "local network access" if the browser asks.';
+  `The iPhone reader is not answering this page. If it is installed already (no need to install it again), the browser is blocking this website from it: ${ALLOW_LOCAL_ACCESS_TEXT}. Otherwise press "Install iPhone reader".`;
+
+/**
+ * True when the browser was told not to let this website reach programs on this computer (the reader on localhost).
+ * Chrome / Edge name the permission "local-network-access" (older: "loopback-network"); other browsers have none.
+ */
+export async function localAccessBlocked(): Promise<boolean> {
+  const permissions = typeof navigator !== 'undefined' ? navigator.permissions : undefined;
+  if (!permissions?.query) return false;
+  for (const name of ['local-network-access', 'loopback-network']) {
+    try {
+      if ((await permissions.query({ name } as unknown as PermissionDescriptor)).state === 'denied') return true;
+    } catch {
+      // this browser does not know the permission
+    }
+  }
+  return false;
+}
+
+/** Shown when the browser blocks this website from the reader */
+export const blockedText = (site: string = window.location.host) =>
+  `This browser blocks ${site} from the iPhone reader on this computer. The reader is fine and does not need installing again: ${ALLOW_LOCAL_ACCESS_TEXT}.`;
 
 async function send(path: string, method: 'GET' | 'POST', timeoutMs: number, withKey: boolean): Promise<Response> {
   const { url, apiKey } = getReaderSettings();
@@ -110,8 +135,8 @@ export async function pairReader(timeoutMs = 3000): Promise<boolean> {
   return true;
 }
 
-/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones; 1.2.0: answers POS at https://pos.novaphonesbwp.com) */
-export const LATEST_READER_VERSION = '1.2.0';
+/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones; 1.2.0: answers POS at https://pos.novaphonesbwp.com; 1.3.0: iPhone 17 / Air / 17e names) */
+export const LATEST_READER_VERSION = '1.3.0';
 
 /** True when version a is older than version b ("1.0.0" < "1.1.0") */
 export const isOlderVersion = (a: string, b: string) => {
