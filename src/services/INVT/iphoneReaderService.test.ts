@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LATEST_READER_VERSION, ReaderError, getReaderSettings, isOlderVersion, listIphones, pairReader, readIphone, readerConfigured, readerVersion, saveReaderSettings } from './iphoneReaderService';
+import { LATEST_READER_VERSION, ReaderError, getReaderSettings, isMacComputer, isOlderVersion, listIphones, macInstallCommand, pairReader, readIphone, readerConfigured, readerVersion, saveReaderSettings } from './iphoneReaderService';
 
 const av = (value: unknown, source = 'lockdown') => ({ value, status: 'Available', source });
 const na = { value: null, status: 'NotAvailable', reason: 'n/a' };
@@ -158,3 +158,17 @@ describe('iphoneReaderService', () => {
   });
 });
 
+
+describe('iPhone reader on a Mac', () => {
+  it('knows a Mac from Windows and from an iPad', () => {
+    expect(isMacComputer({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131', maxTouchPoints: 0 })).toBe(true);
+    expect(isMacComputer({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605', maxTouchPoints: 5 })).toBe(false);
+    expect(isMacComputer({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131', maxTouchPoints: 0 })).toBe(false);
+  });
+
+  it('gives the Terminal command for this POS address', () => {
+    expect(macInstallCommand('https://pos.novaphonesbwp.com/')).toBe(
+      'curl -fsSL https://pos.novaphonesbwp.com/downloads/install-mac.sh | bash -s -- https://pos.novaphonesbwp.com',
+    );
+  });
+});

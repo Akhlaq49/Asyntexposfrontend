@@ -6,8 +6,10 @@ import {
   READER_SETUP_URL,
   ReaderError,
   getReaderSettings,
+  isMacComputer,
   isOlderVersion,
   listIphones,
+  macInstallCommand,
   pairReader,
   readIphone,
   readerConfigured,
@@ -44,6 +46,8 @@ const iphoneName = (d: ReaderDevice) => d.model?.value || d.deviceName?.value ||
 
 /** How long the page keeps looking for the reader after "Install iPhone reader" was pressed */
 const INSTALL_WAIT_MS = 15 * 60_000;
+/** How often the page looks for an installed reader while this browser is not connected to one */
+const AUTO_CONNECT_MS = 5000;
 
 /**
  * Reads the phone plugged into this computer by USB.
@@ -64,6 +68,18 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
   const busy = useRef(false);
   const versionChecked = useRef<string | null>(null);
   const androidProblem = webUsbProblem();
+  /** On a Mac the reader is installed with a Terminal command instead of Setup.exe */
+  const onMac = isMacComputer();
+  const macCommand = onMac ? macInstallCommand() : '';
+  const [copied, setCopied] = useState(false);
+  const copyMacCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(macCommand);
+      setCopied(true);
+    } catch {
+      setCopied(false); // the command is shown below to copy by hand
+    }
+  };
 
   const checkReader = useCallback(async (): Promise<ReaderDevice[]> => {
     if (!readerConfigured()) {
@@ -113,6 +129,18 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
     return false;
   }, []);
 
+  // not set up in this browser yet: look for a reader already installed on this computer and connect to it by itself,
+  // so nobody has to press "Connect" (installed earlier, from another browser, or before this page was opened)
+  useEffect(() => {
+    if (installing || reader.status !== 'off') return;
+    const look = () => {
+      if (!busy.current) tryPair();
+    };
+    look();
+    const t = window.setInterval(look, AUTO_CONNECT_MS);
+    return () => window.clearInterval(t);
+  }, [installing, reader.status, tryPair]);
+
   useEffect(() => {
     if (!installing) return;
     const started = Date.now();
@@ -130,6 +158,7 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
   const startInstall = () => {
     setPairMessage(null);
     setInstalling(true);
+    if (onMac) copyMacCommand();
   };
 
   const connectInstalled = async () => {
@@ -250,20 +279,36 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
           </span>
           {reader.status === 'ready' && reader.outdated && !installing && (
             <span className="d-flex align-items-center gap-2">
-              <a
-                className="btn btn-sm btn-outline-warning py-0" href={READER_SETUP_URL} download
-                title={`This computer has iPhone reader ${reader.outdated}. The update (${LATEST_READER_VERSION}) also reads the second IMEI. Run the downloaded Setup and press Yes.`}
-              >
-                <i className="ti ti-refresh me-1"></i>Update iPhone reader
-              </a>
+              {onMac ? (
+                <button
+                  type="button" className="btn btn-sm btn-outline-warning py-0" onClick={startInstall}
+                  title={`This Mac has iPhone reader ${reader.outdated}. Run the install command again in Terminal to update it to ${LATEST_READER_VERSION}.`}
+                >
+                  <i className="ti ti-refresh me-1"></i>Update iPhone reader
+                </button>
+              ) : (
+                <a
+                  className="btn btn-sm btn-outline-warning py-0" href={READER_SETUP_URL} download
+                  title={`This computer has iPhone reader ${reader.outdated}. The update (${LATEST_READER_VERSION}) also reads the second IMEI. Run the downloaded Setup and press Yes.`}
+                >
+                  <i className="ti ti-refresh me-1"></i>Update iPhone reader
+                </a>
+              )}
             </span>
           )}
           {needsInstall && !installing && (
             <span className="d-flex align-items-center gap-2">
-              <a className="btn btn-sm btn-outline-primary py-0" href={READER_SETUP_URL} download onClick={startInstall}>
-                <i className="ti ti-download me-1"></i>
-                {reader.status === 'off' ? 'Install iPhone reader' : 'Install iPhone reader again'}
-              </a>
+              {onMac ? (
+                <button type="button" className="btn btn-sm btn-outline-primary py-0" onClick={startInstall}>
+                  <i className="ti ti-terminal-2 me-1"></i>
+                  {reader.status === 'off' ? 'Install iPhone reader (Mac)' : 'Install iPhone reader again (Mac)'}
+                </button>
+              ) : (
+                <a className="btn btn-sm btn-outline-primary py-0" href={READER_SETUP_URL} download onClick={startInstall}>
+                  <i className="ti ti-download me-1"></i>
+                  {reader.status === 'off' ? 'Install iPhone reader' : 'Install iPhone reader again'}
+                </a>
+              )}
               {reader.status === 'off' && (
                 <button type="button" className="btn btn-link btn-sm p-0" onClick={connectInstalled} title="The reader is already installed on this computer">
                   Connect
@@ -278,12 +323,29 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
             <div className="fw-semibold mb-1">
               <span className="spinner-border spinner-border-sm me-1"></span>Installing the iPhone reader on this computer...
             </div>
-            <ol className="mb-1 ps-3">
-              <li>Open the downloaded file <em>AsyntexPhoneReader-Setup.exe</em> (in the browser's downloads).</li>
-              <li>If Windows says "Windows protected your PC", click <em>More info</em> &gt; <em>Run anyway</em>.</li>
-              <li>Press <em>Yes</em> when Windows asks for permission. It installs everything, Apple's iPhone driver too.</li>
-              <li>If the browser asks to allow access to "devices on your local network", press <em>Allow</em>.</li>
-            </ol>
+            {onMac ? (
+              <ol className="mb-1 ps-3">
+                <li>Open <em>Terminal</em> (press Cmd + Space, type <em>Terminal</em>, press Return).</li>
+                <li>
+                  Paste this command (Cmd + V) and press Return{copied ? ' (it is copied already)' : ''}:
+                  <div className="d-flex align-items-center gap-2 my-1">
+                    <code className="bg-white border rounded px-2 py-1 user-select-all text-break">{macCommand}</code>
+                    <button type="button" className="btn btn-sm btn-outline-secondary py-0" onClick={copyMacCommand}>
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </li>
+                <li>If it asks for your Mac password (only the first time, for Homebrew), type it and press Return. It installs everything by itself.</li>
+                <li>If the browser asks to allow access to "devices on your local network", press <em>Allow</em>.</li>
+              </ol>
+            ) : (
+              <ol className="mb-1 ps-3">
+                <li>Open the downloaded file <em>AsyntexPhoneReader-Setup.exe</em> (in the browser's downloads).</li>
+                <li>If Windows says "Windows protected your PC", click <em>More info</em> &gt; <em>Run anyway</em>.</li>
+                <li>Press <em>Yes</em> when Windows asks for permission. It installs everything, Apple's iPhone driver too.</li>
+                <li>If the browser asks to allow access to "devices on your local network", press <em>Allow</em>.</li>
+              </ol>
+            )}
             This page connects by itself when it is done.{' '}
             <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setInstalling(false)}>
               Cancel
@@ -346,9 +408,17 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
             </ol>
             <div className="fw-semibold mb-1"><i className="ti ti-brand-apple me-1"></i>iPhone (once per computer)</div>
             <ol className="mb-2 ps-3">
-              <li>Press <em>Install iPhone reader</em>, open the downloaded Setup and press Yes. The page connects by itself.</li>
+              {onMac ? (
+                <li>Press <em>Install iPhone reader (Mac)</em> and run the command it shows in Terminal. Use Chrome or Edge on the Mac. The page connects by itself.</li>
+              ) : (
+                <li>Press <em>Install iPhone reader</em>, open the downloaded Setup and press Yes. The page connects by itself.</li>
+              )}
               <li>Plug in the iPhone, unlock it, press <em>{actionLabel}</em>, tap <em>Trust</em> on the iPhone and enter the passcode.</li>
-              <li>To remove it: Windows Settings &gt; Apps &gt; Installed apps &gt; <em>Asyntex Phone Reader</em> &gt; Uninstall.</li>
+              {onMac ? (
+                <li>To remove it, run in Terminal: <code>bash ~/Library/Application\ Support/AsyntexPhoneReader/install-mac.sh uninstall</code></li>
+              ) : (
+                <li>To remove it: Windows Settings &gt; Apps &gt; Installed apps &gt; <em>Asyntex Phone Reader</em> &gt; Uninstall.</li>
+              )}
             </ol>
             <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setShowAdvanced((s) => !s)}>
               {showAdvanced ? 'Hide' : 'Show'} iPhone reader settings
@@ -360,7 +430,7 @@ const ConnectedPhonePanel: React.FC<Props> = ({ onRead, readIds = [], actionLabe
                 <input className="form-control form-control-sm" value={settings.url} placeholder={DEFAULT_READER_URL} onChange={(e) => setSettings({ ...settings, url: e.target.value })} />
               </div>
               <div className="col-md-5">
-                <label className="form-label mb-1">Key (set by itself; else from POS-key.txt in the install folder)</label>
+                <label className="form-label mb-1">Key (set by itself; else from POS-key.txt in the install folder, on a Mac from appsettings.Production.json)</label>
                 <input className="form-control form-control-sm" type="password" value={settings.apiKey} onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })} />
               </div>
               <div className="col-md-2">

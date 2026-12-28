@@ -18,6 +18,20 @@ export const DEFAULT_READER_URL = 'http://localhost:5041';
 export const READER_SETUP_URL: string =
   (import.meta.env?.VITE_PHONE_READER_SETUP_URL as string | undefined) || '/downloads/AsyntexPhoneReader-Setup.exe';
 
+/** A Mac computer. An iPad also says "Macintosh", but it has a touch screen (and can't run the reader) */
+export const isMacComputer = (nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator) =>
+  /Macintosh|Mac OS X/.test(nav.userAgent) && !(nav.maxTouchPoints > 1);
+
+/**
+ * On a Mac the reader is installed from Terminal (a downloaded program from Windows can't be opened there):
+ * install-mac.sh (built by UsbMobileDeviceInfo/installer/mac/Build-MacPackage.ps1) downloads it from this site's
+ * /downloads and lets only this site use it.
+ */
+export const macInstallCommand = (origin: string = window.location.origin) => {
+  const site = origin.replace(/\/+$/, '');
+  return `curl -fsSL ${site}/downloads/install-mac.sh | bash -s -- ${site}`;
+};
+
 export interface ReaderSettings {
   url: string;
   apiKey: string;
@@ -96,8 +110,8 @@ export async function pairReader(timeoutMs = 3000): Promise<boolean> {
   return true;
 }
 
-/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones) */
-export const LATEST_READER_VERSION = '1.1.0';
+/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones; 1.2.0: answers POS at https://pos.novaphonesbwp.com) */
+export const LATEST_READER_VERSION = '1.2.0';
 
 /** True when version a is older than version b ("1.0.0" < "1.1.0") */
 export const isOlderVersion = (a: string, b: string) => {
