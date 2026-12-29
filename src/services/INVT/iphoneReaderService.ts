@@ -135,8 +135,8 @@ export async function pairReader(timeoutMs = 3000): Promise<boolean> {
   return true;
 }
 
-/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones; 1.2.0: answers POS at https://pos.novaphonesbwp.com; 1.3.0: iPhone 17 / Air / 17e names) */
-export const LATEST_READER_VERSION = '1.3.0';
+/** The reader version the Setup on this POS installs; older readers miss features (1.1.0: second IMEI of iPhones; 1.2.0: answers POS at https://pos.novaphonesbwp.com; 1.3.0: iPhone 17 / Air / 17e names; 1.4.0: battery health and capacity of newer iPhones) */
+export const LATEST_READER_VERSION = '1.4.0';
 
 /** True when version a is older than version b ("1.0.0" < "1.1.0") */
 export const isOlderVersion = (a: string, b: string) => {

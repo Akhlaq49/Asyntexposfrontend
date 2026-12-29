@@ -67,7 +67,7 @@ const SPEC_FIELDS: { key: keyof MobileSpecs; label: string; type?: 'number'; not
   { key: 'refreshRateHz', label: 'Refresh rate (Hz)', type: 'number', notIphone: true },
   { key: 'rearCamera', label: 'Rear camera', notIphone: true },
   { key: 'frontCamera', label: 'Front camera', notIphone: true },
-  { key: 'batteryCapacityMah', label: 'Battery (mAh)', type: 'number' },
+  // battery size (mAh) is still read and kept with the specs, but not asked here: only health (%) and cycles matter
   { key: 'network', label: 'Network', notIphone: true },
 ];
 
@@ -331,7 +331,6 @@ const MobileStockIn: React.FC = () => {
                       ) : (
                         <span className="badge bg-warning-transparent text-warning">New product will be created</span>
                       )}
-                      {l.batteryCycleCount != null && <span className="badge bg-light text-dark ms-1">{l.batteryCycleCount} cycles</span>}
                       {l.note && <div className="small text-muted mt-1"><i className="ti ti-info-circle me-1"></i>{l.note}</div>}
                       {l.missing.length > 0 && <div className="small text-warning-emphasis mt-1">Not readable from the phone, please type: {l.missing.join(', ')}</div>}
                     </div>
@@ -431,6 +430,16 @@ const MobileStockIn: React.FC = () => {
                         onChange={(e) => update(l.key, { batteryHealthPercent: e.target.value.trim() === '' ? null : Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
                       />
                     </div>
+                    <div className="col-md-2">
+                      <label className="form-label small mb-0">Battery cycles</label>
+                      <input
+                        type="number" min={0} step="1" className="form-control form-control-sm"
+                        value={l.batteryCycleCount ?? ''}
+                        placeholder={l.usbDeviceId ? 'not shared' : ''}
+                        title="How many times the battery has been fully charged (iPhone: Settings > Battery > Battery Health)"
+                        onChange={(e) => update(l.key, { batteryCycleCount: e.target.value.trim() === '' ? null : Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+                      />
+                    </div>
                   </div>
                   {l.usbDeviceId && l.batteryHealthPercent == null && l.condition !== 'New' && (
                     <div className="small text-muted mt-1">
@@ -461,9 +470,6 @@ const MobileStockIn: React.FC = () => {
                           <label className="form-label small mb-0">Security patch</label>
                           <input className="form-control form-control-sm" value={l.securityPatch} onChange={(e) => update(l.key, { securityPatch: e.target.value })} />
                         </div>
-                      )}
-                      {l.batteryLevelPercent != null && (
-                        <div className="col-md-3 small text-muted d-flex align-items-end">Battery level now {l.batteryLevelPercent}%</div>
                       )}
                     </div>
                   )}
