@@ -47,7 +47,11 @@ export function printDocument(title: string, heading: string, subheading: string
     /* company stamp: on the signature line (moved there by the script below); bottom-left only if the document has no signature line */
     .stamp-sign{position:absolute;left:50%;bottom:calc(100% - 26px);transform:translateX(-50%) rotate(-8deg);width:92px;height:92px;opacity:.9;pointer-events:none}
     .stamp-corner{position:fixed;left:26px;bottom:98px;width:92px;height:92px;opacity:.9;pointer-events:none}
-    .has-stamp .sign{margin-top:84px}
+    /* the stamp rises ~66px above the signature line: keep that room as padding (not margin) so stamp + lines are one
+       unbreakable block, printed whole either before the footer or at the top of the next page, never split by a page break */
+    .has-stamp .sign{margin-top:12px;padding-top:74px}
+    .sign,.sign div{break-inside:avoid;page-break-inside:avoid}
+    .stamp-sign{break-inside:avoid}
     .ft{position:fixed;left:0;right:0;bottom:20px;height:50px;background:${REPORT_FOOTER.color};color:#fff;display:flex;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .ft .badge{width:88px;height:88px;margin-left:56px;flex:none}
     .ft .addr{display:flex;align-items:center;gap:8px;margin-left:24px;font-size:15px;line-height:1.2}
