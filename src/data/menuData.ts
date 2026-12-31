@@ -45,10 +45,10 @@ const menuData: MenuSection[] = [
         iconType: 'tabler',
         children: [
           { title: 'Admin Dashboard', path: '/admin-dashboard' },
-          { title: 'Rights', path: '/user-dashboard' },
           // the same page as Finance > Accounting > Profit & Loss, at its own address so only the entry clicked is
           // highlighted; who may open it is still decided by Accounting
           { title: 'Profit & Loss', path: '/dashboard-profit-loss', samePageAs: '/ledger-profit-loss' },
+          { title: 'Rights', path: '/user-dashboard' },
           // { title: 'Sales Dashboard', path: '/sales-dashboard' },
         ],
       },
@@ -143,24 +143,28 @@ const menuData: MenuSection[] = [
   },
   {
     header: 'Peoples',
+    // not in the sidebar: suppliers are added from Stock In, customers from the POS screen (+ next to the list);
+    // kept here so the Customers / Suppliers permissions and pages still work
     items: [
-      { title: 'Customers', icon: 'ti-users-group', iconType: 'tabler', path: '/customers' },
-      { title: 'Suppliers', icon: 'ti-user-dollar', iconType: 'tabler', path: '/suppliers' },
+      { title: 'Customers', icon: 'ti-users-group', iconType: 'tabler', path: '/customers', hideInSidebar: true },
+      { title: 'Suppliers', icon: 'ti-user-dollar', iconType: 'tabler', path: '/suppliers', hideInSidebar: true },
     ],
   },
   {
     header: 'Inventory',
     items: [
       { title: 'Products', icon: 'box', iconType: 'feather', path: '/product-list' },
-      { title: 'Create Product', icon: 'ti-table-plus', iconType: 'tabler', path: '/add-product' },
+      { title: 'Create Product', icon: 'ti-table-plus', iconType: 'tabler', path: '/add-product', hideInSidebar: true },   // a popup in Accessories Stock In
       // every phone in stock / sold / returned, by serial and IMEI
-      { title: 'Phones (IMEI)', icon: 'ti-device-mobile', iconType: 'tabler', path: '/mobile-units' },
+      { title: 'Phones (IMEI)', icon: 'ti-device-mobile', iconType: 'tabler', path: '/mobile-units', hideInSidebar: true },   // a tab of Products now
       // which products the shop's public website lists, and whether it shows their price
       { title: 'Website Products', icon: 'ti-world', iconType: 'tabler', path: '/website-products' },
-      { title: 'Category', icon: 'ti-list-details', iconType: 'tabler', path: '/category-list' },
-      { title: 'Brands', icon: 'ti-triangles', iconType: 'tabler', path: '/brand-list' },
-      { title: 'Units', icon: 'ti-brand-unity', iconType: 'tabler', path: '/units' },
-      { title: 'Tax Types', icon: 'ti-receipt-tax', iconType: 'tabler', path: '/tax-types' },
+      // the categories, brands and units of a phone and accessories shop come ready made (backend Services/INVT/ShopLookupSeed.cs)
+      { title: 'Category', icon: 'ti-list-details', iconType: 'tabler', path: '/category-list', hideInSidebar: true },
+      { title: 'Brands', icon: 'ti-triangles', iconType: 'tabler', path: '/brand-list', hideInSidebar: true },
+      { title: 'Units', icon: 'ti-brand-unity', iconType: 'tabler', path: '/units', hideInSidebar: true },
+      // no taxes in this shop: Tax Types and the Tax Report are not shown
+      { title: 'Tax Types', icon: 'ti-receipt-tax', iconType: 'tabler', path: '/tax-types', hideInSidebar: true },
       { title: 'Warranties', icon: 'ti-certificate', iconType: 'tabler', path: '/warranty' },
     ],
   },
@@ -267,7 +271,7 @@ const menuData: MenuSection[] = [
             ],
           },
           { title: 'Expense Report', icon: 'ti-file-vector', iconType: 'tabler', path: '/expense-report' },
-          { title: 'Tax Report', icon: 'ti-chart-dots-2', iconType: 'tabler', path: '/tax-reports' },
+          { title: 'Tax Report', icon: 'ti-chart-dots-2', iconType: 'tabler', path: '/tax-reports', hideInSidebar: true },
           { title: 'Profit & Loss', icon: 'ti-chart-donut', iconType: 'tabler', path: '/profit-and-loss' },
           { title: 'Annual Report', icon: 'ti-report-search', iconType: 'tabler', path: '/annual-report' },
         ],

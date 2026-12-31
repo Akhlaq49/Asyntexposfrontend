@@ -250,7 +250,7 @@ export const readingFromDevice = (d: UsbDeviceDetails): MobileReading => {
     osVersion: os,
     buildNumber: sv(id.buildNumber) || sv(sw?.buildNumber),
     securityPatch: sv(id.securityPatchLevel) || sv(sw?.securityPatchLevel),
-    batteryHealthPercent: typeof health === 'number' ? Math.round(health * 10) / 10 : null,
+    batteryHealthPercent: typeof health === 'number' ? Math.round(health) : null,   // a whole percent (88.7 -> 89)
     batteryCycleCount: v(bat?.cycleCount),
     batteryLevelPercent: v(bat?.levelPercent),
     missing,

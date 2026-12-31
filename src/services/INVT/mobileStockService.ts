@@ -3,7 +3,8 @@ import type { MobileSpecs } from './usbDeviceService';
 
 /** Backend: Controllers/INVT/MobileStockController.cs */
 
-export type DeviceUnitStatus = 'InStock' | 'Sold' | 'Returned';
+/** Removed: taken out of stock by the shop (damaged, lost, a test entry ...), its cost booked as a loss */
+export type DeviceUnitStatus = 'InStock' | 'Sold' | 'Returned' | 'Removed';
 export const CONDITIONS = ['New', 'Used', 'Refurbished'] as const;
 
 export interface ReceiveMobileUnit {
@@ -23,6 +24,8 @@ export interface ReceiveMobileUnit {
   securityPatch?: string;
   /** for an iPhone (needed): PTA, Non-PTA or JV */
   ptaStatus?: string;
+  /** the name of a warranty (Warranties page) given with the phone; it starts on the day it is sold */
+  warranty?: string;
   usbDeviceId?: string;
   specsJson?: string;
   notes?: string;
@@ -61,6 +64,10 @@ export interface DeviceUnit {
   saleId?: number | null;
   saleReference?: string | null;
   soldAt?: string | null;
+  /** taken out of stock (status Removed): when, why, by whom */
+  removedAt?: string | null;
+  removedReason?: string | null;
+  removedBy?: string | null;
   batteryHealthPercent?: number | null;
   batteryCycleCount?: number | null;
   osVersion?: string | null;
@@ -68,6 +75,8 @@ export interface DeviceUnit {
   securityPatch?: string | null;
   /** for an iPhone: PTA, Non-PTA or JV */
   ptaStatus?: string | null;
+  /** e.g. "Shop warranty (6 Months)"; null = none */
+  warranty?: string | null;
   notes?: string | null;
   receivedAt: string;
   createdBy?: string | null;
@@ -96,6 +105,10 @@ export interface MobileProductMatch {
 
 export const receiveMobileStock = async (payload: ReceiveMobileStock) =>
   (await api.post<MobileStockReceipt>('/mobile-stock/receive', payload)).data;
+
+/** Takes a phone in stock out of stock for good; its purchase cost is booked as a loss (reason required) */
+export const removeFromStock = async (id: number, reason: string) =>
+  (await api.post<DeviceUnit>(`/mobile-stock/units/${id}/remove`, { reason })).data;
 
 export const getDeviceUnits = async (params?: { status?: string; search?: string; productId?: number }) =>
   (await api.get<DeviceUnit[]>('/mobile-stock/units', { params })).data;

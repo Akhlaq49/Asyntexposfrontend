@@ -21,6 +21,9 @@ interface BalanceSheetData {
 
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const money = (n: number) => `${n < 0 ? '-' : ''}Rs ${Math.abs(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** one line of the assets (e.g. 'cash', 'inventory'), 0 when the sheet has none */
+const lineAmount = (d: BalanceSheetData, key: string) =>
+  [...d.assets.current.lines, ...d.assets.nonCurrent.lines].find((l) => l.key === key)?.amount ?? 0;
 const showDate = (d: string) => new Date(d + (d.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** Reports > Balance Sheet: what the business owns, owes and what belongs to the owner, on a date */
@@ -50,9 +53,9 @@ const BalanceSheet: React.FC = () => {
 
   /* ---- export / print ---- */
   const allSections = (d: BalanceSheetData) => [
-    { group: 'WHAT THE BUSINESS OWNS', s: d.assets.current }, { group: 'WHAT THE BUSINESS OWNS', s: d.assets.nonCurrent },
-    { group: 'WHAT IT OWES', s: d.liabilities.current }, { group: 'WHAT IT OWES', s: d.liabilities.nonCurrent },
-    { group: "OWNER'S SHARE", s: d.equity },
+    { group: 'TOTAL VALUE', s: d.assets.current }, { group: 'TOTAL VALUE', s: d.assets.nonCurrent },
+    { group: 'MONEY THE SHOP HAS TO PAY', s: d.liabilities.current }, { group: 'MONEY THE SHOP HAS TO PAY', s: d.liabilities.nonCurrent },
+    { group: "OWNER'S MONEY", s: d.equity },
   ];
   const exportRows = (d: BalanceSheetData) => {
     const rows: (string | number)[][] = [];
@@ -61,8 +64,8 @@ const BalanceSheet: React.FC = () => {
       s.lines.forEach((l) => rows.push(['', `   ${l.label}`, l.amount.toFixed(2)]));
       rows.push(['', `Total ${s.title.toLowerCase()}`, s.total.toFixed(2)]);
     });
-    rows.push(['', 'TOTAL OWNED', d.assets.total.toFixed(2)]);
-    rows.push(['', "TOTAL OWED + OWNER'S SHARE", d.totalLiabilitiesAndEquity.toFixed(2)]);
+    rows.push(['', 'TOTAL VALUE', d.assets.total.toFixed(2)]);
+    rows.push(['', "MONEY TO PAY + OWNER'S MONEY", d.totalLiabilitiesAndEquity.toFixed(2)]);
     return rows;
   };
   const title = data ? `Balance Sheet as on ${showDate(data.asOf)}` : 'Balance Sheet';
@@ -73,12 +76,12 @@ const BalanceSheet: React.FC = () => {
       `<tr><th class="r">Total ${esc(s.title.toLowerCase())}</th><th class="r">${printMoney(s.total)}</th></tr>`;
     printDocument(title, 'BALANCE SHEET', `As on ${showDate(data.asOf)}`, `
       <div style="display:flex;gap:16px;align-items:flex-start">
-        <table style="flex:1"><thead><tr><th>What the business owns</th><th class="r">Amount</th></tr></thead><tbody>
+        <table style="flex:1"><thead><tr><th>Total value</th><th class="r">Amount</th></tr></thead><tbody>
           ${block(data.assets.current)}${block(data.assets.nonCurrent)}</tbody>
-          <tfoot><tr class="total"><th>Total owned</th><th class="r">${printMoney(data.assets.total)}</th></tr></tfoot></table>
-        <table style="flex:1"><thead><tr><th>What it owes &amp; owner's share</th><th class="r">Amount</th></tr></thead><tbody>
+          <tfoot><tr class="total"><th>Total value</th><th class="r">${printMoney(data.assets.total)}</th></tr></tfoot></table>
+        <table style="flex:1"><thead><tr><th>Money to pay &amp; owner's money</th><th class="r">Amount</th></tr></thead><tbody>
           ${block(data.liabilities.current)}${block(data.liabilities.nonCurrent)}${block(data.equity)}</tbody>
-          <tfoot><tr class="total"><th>Total owed + owner's share</th><th class="r">${printMoney(data.totalLiabilitiesAndEquity)}</th></tr></tfoot></table>
+          <tfoot><tr class="total"><th>Money to pay + owner's money</th><th class="r">${printMoney(data.totalLiabilitiesAndEquity)}</th></tr></tfoot></table>
       </div>
       <p style="margin-top:14px;font-size:12px;color:#555">Money free to use: ${printMoney(data.ratios.workingCapital)}
         ${data.ratios.currentRatio != null ? ` &nbsp;|&nbsp; Can pay short-term bills ${data.ratios.currentRatio} times over` : ''}
@@ -130,7 +133,7 @@ const BalanceSheet: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Balance Sheet" subtitle="What the business owns, what it owes and what belongs to the owner" breadcrumbs={[{ title: 'Reports' }]} />
+      <PageHeader title="Balance Sheet" subtitle="The total value of the shop, the money it has to pay, and the owner's money" breadcrumbs={[{ title: 'Reports' }]} />
 
       <div className="card">
         <div className="card-body d-flex align-items-center flex-wrap gap-2">
@@ -153,13 +156,15 @@ const BalanceSheet: React.FC = () => {
         <>
           <div className="row g-3 mb-3">
             {[
-              { label: 'Total owned', value: money(data.assets.total), cls: 'primary', icon: 'ti-building-warehouse' },
-              { label: 'Total owed', value: money(data.liabilities.total), cls: 'danger', icon: 'ti-receipt-2' },
-              { label: "Owner's share", value: money(data.equity.total), cls: 'success', icon: 'ti-user-dollar' },
+              { label: 'Cash remaining', value: money(lineAmount(data, 'cash')), cls: 'warning', icon: 'ti-cash' },
+              { label: 'Inventory', value: money(lineAmount(data, 'inventory')), cls: 'secondary', icon: 'ti-packages' },
+              { label: 'Total value', value: money(data.assets.total), cls: 'primary', icon: 'ti-building-warehouse' },
+              { label: 'Money the shop has to pay', value: money(data.liabilities.total), cls: 'danger', icon: 'ti-receipt-2' },
+              { label: "Owner's money", value: money(data.equity.total), cls: 'success', icon: 'ti-user-dollar' },
               { label: 'Money free to use', value: money(data.ratios.workingCapital), cls: 'info', icon: 'ti-arrows-exchange',
                 sub: data.ratios.currentRatio != null ? `Can pay short-term bills ${data.ratios.currentRatio} times over` : 'No bills due soon' },
             ].map((c) => (
-              <div className="col-sm-6 col-xl-3" key={c.label}>
+              <div className="col-sm-6 col-xl-4" key={c.label}>
                 <div className="card mb-0 h-100"><div className="card-body d-flex align-items-center">
                   <span className={`avatar avatar-lg bg-${c.cls}-transparent text-${c.cls} me-3`}><i className={`ti ${c.icon}`} style={{ fontSize: 22 }} /></span>
                   <div><p className="mb-1 text-muted">{c.label}</p><h5 className="mb-0">{c.value}</h5>{c.sub && <small className="text-muted">{c.sub}</small>}</div>
@@ -170,8 +175,8 @@ const BalanceSheet: React.FC = () => {
 
           <div className={`alert py-2 ${data.balanced ? 'alert-success' : 'alert-danger'}`}>
             {data.balanced
-              ? <><i className="ti ti-circle-check me-1" />Balanced: total owned {money(data.assets.total)} = total owed + owner's share {money(data.totalLiabilitiesAndEquity)}.</>
-              : <>Not balanced: owned {money(data.assets.total)}, owed + owner's share {money(data.totalLiabilitiesAndEquity)}.</>}
+              ? <><i className="ti ti-circle-check me-1" />Balanced: total value {money(data.assets.total)} = money it has to pay + owner's money {money(data.totalLiabilitiesAndEquity)}.</>
+              : <>Not balanced: total value {money(data.assets.total)}, money it has to pay + owner's money {money(data.totalLiabilitiesAndEquity)}.</>}
             {loading && <span className="spinner-border spinner-border-sm ms-2" />}
           </div>
           {data.notes.map((n) => <div key={n} className="alert alert-warning py-2"><i className="ti ti-alert-triangle me-1" />{n}</div>)}
@@ -179,26 +184,26 @@ const BalanceSheet: React.FC = () => {
           <div className="row g-3">
             <div className="col-lg-6">
               <div className="card h-100">
-                <div className="card-header"><h5 className="mb-0">What the business owns <small className="text-muted fw-normal">(assets)</small></h5></div>
+                <div className="card-header"><h5 className="mb-0">Total value <small className="text-muted fw-normal">(assets)</small></h5></div>
                 <div className="card-body p-0">
                   <table className="table mb-0 align-middle">
                     <tbody><SectionRows s={data.assets.current} /><SectionRows s={data.assets.nonCurrent} /></tbody>
-                    <tfoot><tr className="table-primary"><th>Total owned</th><th className="text-end text-nowrap">{money(data.assets.total)}</th></tr></tfoot>
+                    <tfoot><tr className="table-primary"><th>Total value</th><th className="text-end text-nowrap">{money(data.assets.total)}</th></tr></tfoot>
                   </table>
                 </div>
               </div>
             </div>
             <div className="col-lg-6">
               <div className="card h-100">
-                <div className="card-header"><h5 className="mb-0">What it owes &amp; the owner's share <small className="text-muted fw-normal">(liabilities &amp; equity)</small></h5></div>
+                <div className="card-header"><h5 className="mb-0">Money the shop has to pay &amp; the owner's money <small className="text-muted fw-normal">(liabilities &amp; equity)</small></h5></div>
                 <div className="card-body p-0">
                   <table className="table mb-0 align-middle">
                     <tbody>
                       <SectionRows s={data.liabilities.current} /><SectionRows s={data.liabilities.nonCurrent} />
-                      <tr><td className="text-end fw-semibold">Total owed</td><td className="text-end fw-semibold text-nowrap">{money(data.liabilities.total)}</td></tr>
+                      <tr><td className="text-end fw-semibold">Total money to pay</td><td className="text-end fw-semibold text-nowrap">{money(data.liabilities.total)}</td></tr>
                       <SectionRows s={data.equity} />
                     </tbody>
-                    <tfoot><tr className="table-primary"><th>Total owed + owner's share</th><th className="text-end text-nowrap">{money(data.totalLiabilitiesAndEquity)}</th></tr></tfoot>
+                    <tfoot><tr className="table-primary"><th>Money to pay + owner's money</th><th className="text-end text-nowrap">{money(data.totalLiabilitiesAndEquity)}</th></tr></tfoot>
                   </table>
                 </div>
               </div>

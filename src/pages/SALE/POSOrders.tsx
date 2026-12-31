@@ -8,6 +8,7 @@ import Pagination from '../../components/common/Pagination';
 import { usePagination } from '../../utils/usePagination';
 import { Link } from 'react-router-dom';
 import POSPaymentReceipt, { ReceiptSale, ReceiptPayment } from '../../components/SALE/POSPaymentReceipt';
+import WarrantedItems from '../../components/SALE/WarrantedItems';
 
 /* ---------- Types ---------- */
 interface SaleItemDto {
@@ -143,6 +144,8 @@ const POSOrders: React.FC = () => {
 
   /* grouped-by-customer view + FIFO bulk payment */
   const [viewMode, setViewMode] = useState<'table' | 'byCustomer'>('table');
+  /** Warranted items: what was sold with a warranty, shown instead of the sales */
+  const [showWarranty, setShowWarranty] = useState(false);
   const [showBulkPaymentModal, setShowBulkPaymentModal] = useState(false);
   const [bulkPaymentGroup, setBulkPaymentGroup] = useState<CustomerOrderGroup | null>(null);
   const [bulkPaymentForm, setBulkPaymentForm] = useState({
@@ -507,8 +510,9 @@ const POSOrders: React.FC = () => {
           </div>
           <button
             type="button"
-            className={`btn btn-sm ${viewMode === 'byCustomer' ? 'btn-primary' : 'btn-outline-primary'}`}
+            className={`btn btn-sm ${viewMode === 'byCustomer' && !showWarranty ? 'btn-primary' : 'btn-outline-primary'}`}
             onClick={() => {
+              setShowWarranty(false);
               setViewMode((v) => {
                 const next = v === 'table' ? 'byCustomer' : 'table';
                 if (next === 'byCustomer') void fetchData();
@@ -519,6 +523,10 @@ const POSOrders: React.FC = () => {
             <i className={`ti ${viewMode === 'table' ? 'ti-layout-grid' : 'ti-list'} me-1`} />
             {viewMode === 'table' ? t('sales.group_by_customer') : t('sales.list_view')}
           </button>
+          <button type="button" className={`btn btn-sm ${showWarranty ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setShowWarranty((v) => !v)}>
+            <i className={`ti ${showWarranty ? 'ti-list' : 'ti-shield-check'} me-1`} />
+            {showWarranty ? 'All sales' : 'Warranted items'}
+          </button>
         </div>
         {/* new sales are made on the POS screen */}
         <div className="page-btn">
@@ -528,8 +536,10 @@ const POSOrders: React.FC = () => {
         </div>
       </div>
 
+      {showWarranty && <WarrantedItems />}
+
       {/* ---- Card ---- */}
-      <div className="card">
+      <div className="card" style={showWarranty ? { display: 'none' } : undefined}>
         <div className="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
           {/* Customer filter: type a name (suggestions from the orders) */}
           <div className="position-relative">
@@ -772,8 +782,6 @@ const POSOrders: React.FC = () => {
                             <th>{t('sales.qty')}</th>
                             <th>{t('sales.purchase_price')}</th>
                             <th>{t('sales.discount_amt')}</th>
-                            <th>{t('sales.tax_pct')}</th>
-                            <th>{t('sales.tax_amount')}</th>
                             <th>{t('sales.unit_cost')}</th>
                             <th>{t('sales.total_cost')}</th>
                             <th></th>
@@ -792,8 +800,6 @@ const POSOrders: React.FC = () => {
                               </td>
                               <td><input type="number" className="form-control" style={{ width: 100 }} value={item.purchasePrice || ''} onChange={(e) => updateItemField(idx, 'purchasePrice', parseFloat(e.target.value) || 0)} /></td>
                               <td><input type="number" className="form-control" style={{ width: 80 }} value={item.discount || ''} onChange={(e) => updateItemField(idx, 'discount', parseFloat(e.target.value) || 0)} /></td>
-                              <td><input type="number" className="form-control" style={{ width: 70 }} value={item.taxPercent || ''} onChange={(e) => updateItemField(idx, 'taxPercent', parseFloat(e.target.value) || 0)} /></td>
-                              <td>{item.taxAmount.toFixed(2)}</td>
                               <td>{item.unitCost.toFixed(2)}</td>
                               <td>{item.totalCost.toFixed(2)}</td>
                               <td><a href="#" className="btn btn-sm btn-outline-danger btn-action" onClick={(e) => { e.preventDefault(); removeItem(idx); }}>Remove</a></td>
@@ -859,7 +865,6 @@ const POSOrders: React.FC = () => {
                     <div className="col-lg-6 ms-auto">
                       <div className="total-order w-100 max-widthauto m-auto mb-4">
                         <ul className="border-1 rounded-2 list-unstyled mb-0">
-                          <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.order_tax')}</h6><span>{fmt(form.orderTax)}</span></li>
                           <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.discount')}</h6><span>{fmt(form.discount)}</span></li>
                           <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.shipping')}</h6><span>{fmt(form.shipping)}</span></li>
                           <li className="d-flex justify-content-between p-2"><h6 className="mb-0 fw-bold">{t('common.grand_total')}</h6><span className="fw-bold">{fmt(grandTotal)}</span></li>
@@ -870,12 +875,6 @@ const POSOrders: React.FC = () => {
 
                   {/* Additional fields */}
                   <div className="row">
-                    <div className="col-lg-3 col-sm-6 col-12">
-                      <div className="mb-3">
-                        <label className="form-label">{t('common.order_tax')}<span className="text-danger ms-1">*</span></label>
-                        <input type="number" className="form-control" value={form.orderTax || ''} onChange={(e) => setForm({ ...form, orderTax: parseFloat(e.target.value) || 0 })} />
-                      </div>
-                    </div>
                     <div className="col-lg-3 col-sm-6 col-12">
                       <div className="mb-3">
                         <label className="form-label">{t('common.discount')}<span className="text-danger ms-1">*</span></label>
@@ -967,8 +966,6 @@ const POSOrders: React.FC = () => {
                           <th>{t('sales.qty')}</th>
                           <th>{t('sales.purchase_price')}</th>
                           <th>{t('sales.discount_amt')}</th>
-                          <th>{t('sales.tax_pct')}</th>
-                          <th>{t('sales.tax_amount')}</th>
                           <th>{t('sales.unit_cost')}</th>
                           <th>{t('sales.total_cost')}</th>
                         </tr>
@@ -980,8 +977,6 @@ const POSOrders: React.FC = () => {
                             <td>{item.quantity}</td>
                             <td>{item.purchasePrice.toFixed(2)}</td>
                             <td>{item.discount.toFixed(2)}</td>
-                            <td>{item.taxPercent.toFixed(2)}</td>
-                            <td>{item.taxAmount.toFixed(2)}</td>
                             <td>{item.unitCost.toFixed(2)}</td>
                             <td>{item.totalCost.toFixed(2)}</td>
                           </tr>
@@ -994,7 +989,6 @@ const POSOrders: React.FC = () => {
                     <div className="col-lg-6 ms-auto">
                       <div className="total-order w-100 max-widthauto m-auto mb-4">
                         <ul className="border-1 rounded-1 list-unstyled mb-0">
-                          <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.order_tax')}</h6><span>{fmt(detailSale.orderTax)}</span></li>
                           <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.discount')}</h6><span>{fmt(detailSale.discount)}</span></li>
                           <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.grand_total')}</h6><span className="fw-bold">{fmt(detailSale.grandTotal)}</span></li>
                           <li className="border-bottom d-flex justify-content-between p-2"><h6 className="mb-0">{t('common.paid')}</h6><span>{fmt(detailSale.paid)}</span></li>
@@ -1233,7 +1227,7 @@ const POSOrders: React.FC = () => {
       )}
 
       {/* ===================== Delete Modal ===================== */}
-      {viewMode === 'table' && (
+      {viewMode === 'table' && !showWarranty && (
         <Pagination currentPage={currentPage} totalItems={filtered.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
       )}
       <AdminDeleteModal show={showDeleteModal} onClose={() => { setShowDeleteModal(false); setDeleteId(null); }} onConfirm={confirmDelete} />

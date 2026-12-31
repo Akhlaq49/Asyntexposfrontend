@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
-import { accountingService as svc, ProfitLoss, PlRow, money, monthStart, yearStart, localDate, errorText } from '../../services/ACCT/accountingService';
+import HideAmountsButton from '../../components/common/HideAmountsButton';
+import { HIDDEN, useAmountsHidden } from '../../utils/hiddenAmounts';
+import { accountingService as svc, ProfitLoss, PlRow, money as moneyText, monthStart, yearStart, localDate, errorText } from '../../services/ACCT/accountingService';
 
 /**
  * Accounting > Profit & Loss from the ledger. Accrual: a sale counts when it is made, with the cost of the goods sold
@@ -13,6 +15,9 @@ const LedgerProfitLoss: React.FC = () => {
   const [basis, setBasis] = useState<'accrual' | 'cash'>('accrual');
   const [data, setData] = useState<ProfitLoss | null>(null);
   const [error, setError] = useState('');
+  // the eye button: every amount as dots (Hide amounts)
+  const hidden = useAmountsHidden();
+  const money = (n: number) => (hidden ? `Rs ${HIDDEN}` : moneyText(n));
 
   useEffect(() => {
     const t = setTimeout(() => svc.profitAndLoss({ from, to, basis }).then((d) => { setData(d); setError(''); }).catch((e) => setError(errorText(e, 'Could not load the profit and loss.'))), 250);
@@ -26,7 +31,7 @@ const LedgerProfitLoss: React.FC = () => {
   ));
   return (
     <>
-      <PageHeader title="Profit & Loss" subtitle="Income less expenses for a period, from the books" breadcrumbs={[{ title: 'Accounting' }]} />
+      <PageHeader title="Profit & Loss" subtitle="Income less expenses for a period, from the books" breadcrumbs={[{ title: 'Accounting' }]} actions={<HideAmountsButton />} />
       <div className="card"><div className="card-body d-flex flex-wrap gap-2 align-items-center">
         <label className="mb-0">From</label><input type="date" className="form-control" style={{ width: 170 }} value={from} onChange={(e) => setFrom(e.target.value)} />
         <label className="mb-0">to</label><input type="date" className="form-control" style={{ width: 170 }} value={to} onChange={(e) => setTo(e.target.value)} />
@@ -65,7 +70,7 @@ const LedgerProfitLoss: React.FC = () => {
           </div>
           <div className="card-footer small text-muted">
             {data.basis === 'accrual' ? 'Accrual basis: sales count on their date, with the cost of the goods sold; purchases go into stock, not expenses.'
-              : 'Cash basis: each sale (and its cost) counts in proportion to what the customer has paid in the period.'} Sales tax collected is owed to the government, not income.
+              : 'Cash basis: each sale (and its cost) counts in proportion to what the customer has paid in the period.'}
           </div></div>
         </>
       )}

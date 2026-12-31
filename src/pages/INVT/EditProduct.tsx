@@ -13,13 +13,17 @@ import {
 import { useFieldVisibility } from '../../utils/useFieldVisibility';
 import { AppliedTax, cleanTaxes } from '../../components/common/TaxSelector';
 import MobileSpecsSection, { emptyMobileSpecsForm, mobileSpecsFormFrom, mobileSpecsFormFromReading, mobileSpecsPayload } from '../../components/INVT/MobileSpecsSection';
-import type { MobileReading } from '../../services/INVT/usbDeviceService';
+import { isIphoneSpecs, type MobileReading } from '../../services/INVT/usbDeviceService';
+import { iphoneColors } from '../../utils/iphoneColors';
+
+/** Product fields Mobile Stock In does not ask: hidden on a phone product (their values are kept) */
+const PHONE_HIDDEN_FIELDS = new Set(['slug', 'sku', 'category', 'unit', 'description']);
 
 const EditProduct: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { isVisible } = useFieldVisibility('AddProduct');
+  const { isVisible: isVisibleByConfig } = useFieldVisibility('AddProduct');
 
   const [loading, setLoading] = useState(true);
 
@@ -58,6 +62,12 @@ const EditProduct: React.FC = () => {
   // mobile phone specs (can be read from a phone connected over USB)
   const [specs, setSpecs] = useState(emptyMobileSpecsForm());
   const [unitsInStock, setUnitsInStock] = useState<number | undefined>(undefined);
+  // A phone: the same fields as Mobile Stock In, nothing more (its stock, IMEIs, PTA and battery are per phone unit)
+  const isVisible = (field: string) => isVisibleByConfig(field) && !(specs.isMobileDevice && PHONE_HIDDEN_FIELDS.has(field));
+  const isIphone = isIphoneSpecs({
+    brand: brands.find((b) => String(b.value) === String(form.brand))?.label ?? '',
+    manufacturer: '', model: form.model, productName: form.productName,
+  });
   const fillFromPhone = (r: MobileReading) => {
     setSpecs(mobileSpecsFormFromReading(r));
     setForm((prev) => ({ ...prev, model: prev.model || r.specs.model }));
@@ -419,7 +429,19 @@ const EditProduct: React.FC = () => {
                         <div className="col-sm-6 col-12">
                           <div className="mb-3">
                             <label className="form-label">Color</label>
-                            <input type="text" className="form-control" name="color" maxLength={100} placeholder="e.g. White, Black" value={form.color} onChange={handleChange} />
+                            {(() => {
+                              // an iPhone: only the colours its model came in; anything else: typed
+                              const colors = specs.isMobileDevice ? iphoneColors(`${form.model} ${form.productName}`) : null;
+                              if (!colors) return <input type="text" className="form-control" name="color" maxLength={100} placeholder="e.g. White, Black" value={form.color} onChange={handleChange} />;
+                              const options = form.color && !colors.includes(form.color) ? [form.color, ...colors] : colors;
+                              return (
+                                <select className="form-select" name="color" value={form.color} onChange={handleChange}>
+                                  <option value="">Choose...</option>
+                                  {options.map((c) => <option key={c} value={c}>{c}</option>)}
+                                </select>
+                              );
+                            })()}
+                            {specs.isMobileDevice && <small className="text-muted">Phones of this product saved without a colour get this one (and an iPhone its photo).</small>}
                           </div>
                         </div>
                         )}
@@ -457,7 +479,7 @@ const EditProduct: React.FC = () => {
             </div>
 
             {/* === Mobile phone specs (read from a connected phone) === */}
-            <MobileSpecsSection value={specs} onChange={setSpecs} onReadPhone={fillFromPhone} unitsInStock={unitsInStock} />
+            <MobileSpecsSection value={specs} onChange={setSpecs} onReadPhone={fillFromPhone} unitsInStock={unitsInStock} iphone={isIphone} />
 
             {/* === Section 2: Pricing & Stocks === */}
             <div className="accordion-item border mb-4">
@@ -574,7 +596,8 @@ const EditProduct: React.FC = () => {
               )}
             </div>
 
-            {/* === Section 4: Custom Fields === */}
+            {/* === Section 4: Custom Fields (not for a phone: Mobile Stock In does not ask them) === */}
+            {!specs.isMobileDevice && (
             <div className="accordion-item border mb-4">
               <h2 className="accordion-header">
                 <div
@@ -640,6 +663,7 @@ const EditProduct: React.FC = () => {
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
 

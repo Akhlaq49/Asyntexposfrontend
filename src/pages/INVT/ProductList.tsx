@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import MobileUnits from './MobileUnits';
 import { useTranslation } from 'react-i18next';
 import { getProducts, deleteProduct, getCategories, getBrands, ProductResponse, DropdownOption } from '../../services/INVT/productService';
 import { mediaUrl } from '../../services/api';
 import AdminDeleteModal from '../../components/common/AdminDeleteModal';
+import WriteOffStockModal from '../../components/INVT/WriteOffStockModal';
 import Pagination from '../../components/common/Pagination';
 import { usePagination } from '../../utils/usePagination';
 
@@ -11,7 +13,19 @@ const fmt = (n: number) => `PKR ${n.toLocaleString('en-US', { minimumFractionDig
 
 const ProductList: React.FC = () => {
   const { t } = useTranslation();
+  // two tabs: the products (one line per model) and the phones (one line per IMEI); ?tab=phones&productId= opens the phones
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'phones' ? 'phones' : 'products';
+  const phonesOf = Number(params.get('productId')) || undefined;
+  const showTab = (next: 'products' | 'phones', productId?: string) => {
+    const p = new URLSearchParams();
+    if (next === 'phones') { p.set('tab', 'phones'); if (productId) p.set('productId', productId); }
+    setParams(p);
+  };
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  // Remove from stock (an accessory: here; a phone: on the Phones (IMEI) tab, one by one)
+  const [writingOff, setWritingOff] = useState<ProductResponse | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -66,6 +80,7 @@ const ProductList: React.FC = () => {
 
   const openDeleteModal = (id: string) => { setDeleteId(id); setShowDeleteModal(true); };
 
+  // a product with phones still in stock is refused: the dialog shows the server's message (sell, return or Remove from stock first)
   const handleDelete = async () => {
     if (!deleteId) return;
     await deleteProduct(deleteId);
@@ -77,7 +92,7 @@ const ProductList: React.FC = () => {
   const filtered = useMemo(() => products.filter((p) => {
     const q = searchTerm.toLowerCase();
     const matchSearch = !searchTerm || p.productName.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
-      || (p.model || '').toLowerCase().includes(q) || (p.color || '').toLowerCase().includes(q);
+      || (p.model || '').toLowerCase().includes(q) || (p.color || '').toLowerCase().includes(q) || (p.phoneColors ?? []).some((c) => c.toLowerCase().includes(q));
     const matchCategory = !categoryFilter || p.category === categoryFilter;
     const matchBrand = !brandFilter || p.brand === brandFilter;
     return matchSearch && matchCategory && matchBrand;
@@ -102,6 +117,29 @@ const ProductList: React.FC = () => {
         </ul>
       </div>
 
+      {/* Tabs: Products / Phones (IMEI) */}
+      <ul className="nav nav-tabs mb-3">
+        <li className="nav-item">
+          <a href="#" className={`nav-link ${tab === 'products' ? 'active fw-semibold' : ''}`} onClick={(e) => { e.preventDefault(); showTab('products'); }}>
+            <i className="ti ti-box me-1"></i>Products
+          </a>
+        </li>
+        <li className="nav-item">
+          <a href="#" className={`nav-link ${tab === 'phones' ? 'active fw-semibold' : ''}`} onClick={(e) => { e.preventDefault(); showTab('phones'); }}>
+            <i className="ti ti-device-mobile me-1"></i>Phones (IMEI)
+          </a>
+        </li>
+      </ul>
+
+      {tab === 'phones' ? (
+        <MobileUnits
+          embedded
+          productId={phonesOf}
+          productName={phonesOf ? products.find((p) => p.id === String(phonesOf))?.productName : undefined}
+          onAllPhones={() => showTab('phones')}
+        />
+      ) : (<>
+      {notice && <div className="alert alert-success d-flex justify-content-between"><span>{notice}</span><button type="button" className="btn-close" onClick={() => setNotice(null)}></button></div>}
       {/* Table Card */}
       <div className="card">
         <div className="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
@@ -178,20 +216,35 @@ const ProductList: React.FC = () => {
                                 <img src={mediaUrl(p.images[0])} alt={p.productName} style={{ objectFit: 'contain' }} />
                               </a>
                             )}
-                            <Link to={`/product-details/${p.id}`}>{p.productName}</Link>
+                            {/* no product detail page: the name is plain text (Edit shows everything) */}
+                            <span>{p.productName}</span>
                           </div>
                         </td>
                         <td>{p.category}</td>
                         <td>{p.brand}</td>
                         <td>{p.model || '-'}</td>
-                        <td>{p.color || '-'}</td>
+                        <td>{(p.isMobileDevice && p.phoneColors?.length ? p.phoneColors.join(', ') : p.color) || '-'}</td>
                         <td>{fmt(p.price)}</td>
                         <td>{p.unit}</td>
-                        <td>{p.quantity}</td>
+                        <td>
+                          {p.quantity}
+                          {/* a phone product: its phones, one by one with their IMEI */}
+                          {p.isMobileDevice && (
+                            <a href="#" className="d-block small text-nowrap" onClick={(e) => { e.preventDefault(); showTab('phones', p.id); }}>
+                              <i className="ti ti-device-mobile me-1"></i>See phones (IMEI)
+                            </a>
+                          )}
+                        </td>
                         <td className="action-table-data">
                           <div className="edit-delete-action d-flex align-items-center gap-2">
-                            <Link to={`/product-details/${p.id}`} className="btn btn-sm btn-outline-secondary btn-action">View</Link>
                             <Link to={`/edit-product/${p.id}`} className="btn btn-sm btn-outline-primary btn-action">Edit</Link>
+                            {(p.quantity ?? 0) > 0 && (
+                              <a href="#" className="btn btn-sm btn-outline-warning btn-action text-nowrap"
+                                title={p.isMobileDevice ? 'A phone is removed with its IMEI: choose it on the Phones (IMEI) tab' : 'Take damaged, lost or wrongly entered items out of stock (booked as a loss)'}
+                                onClick={(e) => { e.preventDefault(); if (p.isMobileDevice) showTab('phones', p.id); else setWritingOff(p); }}>
+                                Remove from stock
+                              </a>
+                            )}
                             <a href="#" className="btn btn-sm btn-outline-danger btn-action" onClick={(e) => { e.preventDefault(); openDeleteModal(p.id); }}>Delete</a>
                           </div>
                         </td>
@@ -207,6 +260,18 @@ const ProductList: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       <Pagination currentPage={currentPage} totalItems={filtered.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
+      </>)}
+      {writingOff && (
+        <WriteOffStockModal
+          product={writingOff}
+          onClose={() => setWritingOff(null)}
+          onRemoved={(w) => {
+            setWritingOff(null);
+            setProducts((prev) => prev.map((x) => (x.id === String(w.productId) ? { ...x, quantity: w.inStock } : x)));
+            setNotice(`${w.quantity} x ${w.productName} taken out of stock. Rs ${w.cost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} was recorded as a loss.`);
+          }}
+        />
+      )}
       <AdminDeleteModal show={showDeleteModal} onClose={() => { setShowDeleteModal(false); setDeleteId(null); }} onConfirm={handleDelete} />
     </>
   );

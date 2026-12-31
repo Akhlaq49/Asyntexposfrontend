@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom';
 import api, { mediaUrl } from '../../services/api';
 import { getCustomers, Customer } from '../../services/PRTY/customerService';
+import QuickAddCustomerModal from '../../components/PRTY/QuickAddCustomerModal';
 import Swal from 'sweetalert2';
 
 /* ───── types ───── */
@@ -55,6 +56,8 @@ const POS: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState('');
+  /** popup to add a customer without leaving the POS screen */
+  const [showAddCustomer, setShowAddCustomer] = useState(false);
   /** Cash/Card = immediate net sale; Credit = pending for today (selecting Credit requires a registered customer) */
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Card' | 'Credit'>('Cash');
   const [submitting, setSubmitting] = useState(false);
@@ -691,6 +694,7 @@ const POS: React.FC = () => {
                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                   <h4 className="mb-0">New Order</h4>
                 </div>
+                <div className="input-group">
                 <select
                   ref={customerSelectRef}
                   className="form-select"
@@ -710,6 +714,19 @@ const POS: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                <button type="button" className="btn btn-outline-primary text-nowrap" onClick={() => setShowAddCustomer(true)}>
+                  Add New Customer
+                </button>
+                </div>
+                <QuickAddCustomerModal
+                  show={showAddCustomer}
+                  onClose={() => setShowAddCustomer(false)}
+                  onCreated={(c) => {
+                    setCustomers((list) => [c, ...list.filter((x) => x.id !== c.id)]);
+                    setSelectedCustomer(String(c.id));
+                    setShowAddCustomer(false);
+                  }}
+                />
               </div>
 
               {/* Order items */}

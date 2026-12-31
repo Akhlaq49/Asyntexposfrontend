@@ -4,6 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { getPosDashboardData, PosDashboardData } from '../../services/RPRT/dashboardService';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import HideAmountsButton from '../../components/common/HideAmountsButton';
+import { HIDDEN, useAmountsHidden } from '../../utils/hiddenAmounts';
+
+interface SheetData {
+  assets: { current: { lines: { key: string; amount: number }[] }; nonCurrent: { lines: { key: string; amount: number }[] }; total: number };
+  liabilities: { total: number };
+}
+interface SheetFigures { cash: number; stock: number; has: number; toPay: number }
 
 const AdminDashboard: React.FC = () => {
   const { t } = useTranslation();
@@ -24,6 +32,22 @@ const AdminDashboard: React.FC = () => {
       .catch(() => setCapital(null));
   }, []);
 
+  // today's figures from Finance > Balance Sheet; hidden if they can't be loaded (e.g. no access to it)
+  const [sheet, setSheet] = useState<SheetFigures | null>(null);
+  useEffect(() => {
+    const d = new Date();
+    const asOf = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    api.get<SheetData>('/reports/balance-sheet', { params: { asOf } })
+      .then((r) => {
+        const lines = [...r.data.assets.current.lines, ...r.data.assets.nonCurrent.lines];
+        const line = (key: string) => lines.find((l) => l.key === key)?.amount ?? 0;
+        setSheet({
+          cash: line('cash'), stock: line('inventory'), has: r.data.assets.total, toPay: r.data.liabilities.total,
+        });
+      })
+      .catch(() => setSheet(null));
+  }, []);
+
   useEffect(() => {
     const load = async () => {
       try {
@@ -38,10 +62,13 @@ const AdminDashboard: React.FC = () => {
     load();
   }, []);
 
-  const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const fmtInt = (n: number) => n.toLocaleString('en-US');
+  // the eye button: every figure as dots (Hide amounts)
+  const hidden = useAmountsHidden();
+  const fmt = (n: number) => (hidden ? HIDDEN : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const fmtInt = (n: number) => (hidden ? HIDDEN : n.toLocaleString('en-US'));
 
   const pctBadge = (pct: number) => {
+    if (hidden) return <span className="text-muted">{HIDDEN}%</span>;
     if (pct > 0) return <span className="text-success"><i className="ti ti-arrow-up me-1"></i>{pct}%</span>;
     if (pct < 0) return <span className="text-danger"><i className="ti ti-arrow-down me-1"></i>{Math.abs(pct)}%</span>;
     return <span className="text-muted">0%</span>;
@@ -73,6 +100,7 @@ const AdminDashboard: React.FC = () => {
         <div>
           <h2 className="mb-1">{t('admin_dashboard.welcome', { role: roleLabel })}</h2>
         </div>
+        <HideAmountsButton />
       </div>
 
       {/* KPI Cards */}
@@ -131,20 +159,30 @@ const AdminDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Owner's money in the business, from Capital & Loans */}
-      {capital !== null && (
+      {/* The owner's money (Capital & Loans), then today's figures from the Balance Sheet; each part is left out if it can't be loaded */}
+      {(capital !== null || sheet) && (
         <div className="row">
-          <div className="col-xl-4 col-sm-6 d-flex">
-            <Link to="/capital-loans" className="card w-100 text-reset">
-              <div className="card-body d-flex align-items-center">
-                <span className="avatar avatar-lg bg-success-transparent text-success me-3"><i className="ti ti-user-dollar" style={{ fontSize: 22 }} /></span>
-                <div>
-                  <p className="mb-1 text-muted">Owner's money in the business (after withdrawals)</p>
-                  <h4 className="mb-0 fw-bold">Rs {fmt(capital)}</h4>
+          {[
+            ...(capital !== null ? [{ label: "Owner's Investment", value: capital, cls: 'success', icon: 'ti-user-dollar', to: '/capital-loans' }] : []),
+            ...(sheet ? [
+              { label: 'Cash remaining', value: sheet.cash, cls: 'warning', icon: 'ti-cash', to: '/balance-sheet' },
+              { label: 'Inventory', value: sheet.stock, cls: 'secondary', icon: 'ti-packages', to: '/balance-sheet' },
+              { label: 'Total value', value: sheet.has, cls: 'primary', icon: 'ti-building-warehouse', to: '/balance-sheet' },
+              { label: 'Money the shop has to pay', value: sheet.toPay, cls: 'danger', icon: 'ti-receipt-2', to: '/balance-sheet' },
+            ] : []),
+          ].map((c) => (
+            <div key={c.label} className="col-xl col-md-4 col-sm-6 d-flex">
+              <Link to={c.to} className="card w-100 text-reset">
+                <div className="card-body d-flex align-items-center">
+                  <span className={`avatar avatar-lg bg-${c.cls}-transparent text-${c.cls} me-3 flex-shrink-0`}><i className={`ti ${c.icon}`} style={{ fontSize: 22 }} /></span>
+                  <div className="min-w-0">
+                    <p className="mb-1 text-muted">{c.label}</p>
+                    <h5 className="mb-0 fw-bold text-nowrap">{c.value < 0 && !hidden ? '-' : ''}Rs {fmt(Math.abs(c.value))}</h5>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          </div>
+              </Link>
+            </div>
+          ))}
         </div>
       )}
 
@@ -158,8 +196,8 @@ const AdminDashboard: React.FC = () => {
             <div className="card-body">
               <div className="d-flex justify-content-end gap-2 align-items-end" style={{ height: 250 }}>
                 {data.monthlyTrend.map((m) => {
-                  const sH = Math.round((m.sales / chartMax) * 200) || 2;
-                  const pH = Math.round((m.purchases / chartMax) * 200) || 2;
+                  const sH = hidden ? 2 : Math.round((m.sales / chartMax) * 200) || 2;   // hidden amounts: no bar shows a size
+                  const pH = hidden ? 2 : Math.round((m.purchases / chartMax) * 200) || 2;
                   return (
                     <div key={m.month} className="text-center flex-fill" title={`${m.month}\nSales: Rs ${fmt(m.sales)}\nPurchases: Rs ${fmt(m.purchases)}`}>
                       <div className="d-flex gap-1 justify-content-center align-items-end" style={{ height: 200 }}>
@@ -234,7 +272,7 @@ const AdminDashboard: React.FC = () => {
                         <span className="fw-bold">Rs {fmt(e.total)}</span>
                       </div>
                       <div className="progress" style={{ height: 6 }}>
-                        <div className={`progress-bar bg-${colors[i % colors.length]}`} style={{ width: `${pct}%` }}></div>
+                        <div className={`progress-bar bg-${colors[i % colors.length]}`} style={{ width: `${hidden ? 0 : pct}%` }}></div>
                       </div>
                     </div>
                   );

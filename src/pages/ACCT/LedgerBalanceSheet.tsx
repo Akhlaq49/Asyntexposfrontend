@@ -34,7 +34,7 @@ const LedgerBalanceSheet: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Balance Sheet (books)" subtitle="What the business owns, owes and what belongs to the owner - from the ledger" breadcrumbs={[{ title: 'Accounting' }]} />
+      <PageHeader title="Balance Sheet (books)" subtitle="The total value of the shop, the money it has to pay, and the owner's money - from the ledger" breadcrumbs={[{ title: 'Accounting' }]} />
       <div className="card"><div className="card-body d-flex flex-wrap gap-2 align-items-center">
         <label className="mb-0">As on</label><input type="date" className="form-control" style={{ width: 170 }} value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} />
         {data && <span className={`ms-auto badge ${data.balanced ? 'bg-success' : 'bg-danger'} bs-status`}>{data.balanced ? 'Assets = liabilities + equity' : 'Does not balance - check Accounting Settings'}</span>}
@@ -43,16 +43,16 @@ const LedgerBalanceSheet: React.FC = () => {
       {data && (
         <div className="row g-3">
           <div className="col-lg-6"><div className="card h-100">
-            <div className="card-header"><h5 className="mb-0">Assets <small className="text-muted fw-normal">what the business owns</small></h5></div>
+            <div className="card-header"><h5 className="mb-0">Assets <small className="text-muted fw-normal">total value of the shop</small></h5></div>
             <div className="card-body p-0"><table className="table mb-0 align-middle"><tbody>{rows(data.assets, 'a')}</tbody>
               <tfoot><tr className="table-primary"><th>Total assets</th><th className="text-end bs-assets">{money(data.totalAssets)}</th></tr></tfoot></table></div>
           </div></div>
           <div className="col-lg-6"><div className="card h-100">
-            <div className="card-header"><h5 className="mb-0">Liabilities &amp; equity <small className="text-muted fw-normal">what it owes, and the owner's share</small></h5></div>
+            <div className="card-header"><h5 className="mb-0">Liabilities &amp; equity <small className="text-muted fw-normal">money the shop has to pay, and the owner's money</small></h5></div>
             <div className="card-body p-0"><table className="table mb-0 align-middle">
               <tbody>
                 <tr className="table-light"><th colSpan={2}>Liabilities</th></tr>
-                {data.liabilities.length ? rows(data.liabilities, 'l') : <tr><td colSpan={2} className="text-muted">Nothing owed</td></tr>}
+                {data.liabilities.length ? rows(data.liabilities, 'l') : <tr><td colSpan={2} className="text-muted">Nothing to pay</td></tr>}
                 <tr className="fw-semibold"><td>Total liabilities</td><td className="text-end">{money(data.totalLiabilities)}</td></tr>
                 <tr className="table-light"><th colSpan={2}>Equity</th></tr>
                 {rows(data.equity, 'e')}

@@ -342,7 +342,7 @@ const PurchaseReturns: React.FC = () => {
                     </div>
 
                     <div className="border rounded p-3 mt-3 bg-light">
-                      <div className="d-flex justify-content-between mb-2"><span>Value returned{found.extrasRate !== 0 && <small className="text-muted"> (incl. share of the purchase's tax / discount)</small>}</span>
+                      <div className="d-flex justify-content-between mb-2"><span>Value returned{found.extrasRate !== 0 && <small className="text-muted"> (incl. share of the purchase's discount)</small>}</span>
                         <strong>{money(value)}</strong></div>
                       <div className="row g-3 align-items-end">
                         <div className="col-md-4">

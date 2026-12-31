@@ -82,19 +82,23 @@ export const mobileSpecsFormFromReading = (r: MobileReading): MobileSpecsForm =>
   network: r.specs.network,
 });
 
-const FIELDS: { key: Exclude<keyof MobileSpecsForm, 'isMobileDevice'>; label: string; number?: boolean; placeholder?: string }[] = [
-  { key: 'ramGb', label: 'RAM (GB)', number: true, placeholder: '8' },
+/**
+ * The same spec fields as Mobile Stock In. notIphone: an iPhone does not share it over USB, so Stock In does not ask
+ * it for an iPhone and it is left out here too. Battery size (mAh) is kept with the product but not shown (only
+ * battery health and cycles matter, per phone).
+ */
+const FIELDS: { key: Exclude<keyof MobileSpecsForm, 'isMobileDevice'>; label: string; number?: boolean; placeholder?: string; notIphone?: boolean }[] = [
+  { key: 'ramGb', label: 'RAM (GB)', number: true, placeholder: '8', notIphone: true },
   { key: 'storageGb', label: 'Storage (GB)', number: true, placeholder: '256' },
   { key: 'chipset', label: 'Chipset / processor', placeholder: 'e.g. Snapdragon 8 Gen 2' },
-  { key: 'cpuCores', label: 'CPU cores', number: true },
+  { key: 'cpuCores', label: 'CPU cores', number: true, notIphone: true },
   { key: 'operatingSystem', label: 'Operating system', placeholder: 'e.g. Android 15' },
-  { key: 'displaySize', label: 'Display size', placeholder: 'e.g. 6.78 inches' },
-  { key: 'displayResolution', label: 'Resolution', placeholder: 'e.g. 1260x2800' },
-  { key: 'refreshRateHz', label: 'Refresh rate (Hz)', number: true, placeholder: '120' },
-  { key: 'rearCamera', label: 'Rear camera', placeholder: 'e.g. 50 MP + 8 MP' },
-  { key: 'frontCamera', label: 'Front camera', placeholder: 'e.g. 32 MP' },
-  { key: 'batteryCapacityMah', label: 'Battery (mAh)', number: true, placeholder: '5000' },
-  { key: 'network', label: 'Network', placeholder: 'e.g. 5G, Dual SIM' },
+  { key: 'displaySize', label: 'Display size', placeholder: 'e.g. 6.78 inches', notIphone: true },
+  { key: 'displayResolution', label: 'Resolution', placeholder: 'e.g. 1260x2800', notIphone: true },
+  { key: 'refreshRateHz', label: 'Refresh rate (Hz)', number: true, placeholder: '120', notIphone: true },
+  { key: 'rearCamera', label: 'Rear camera', placeholder: 'e.g. 50 MP + 8 MP', notIphone: true },
+  { key: 'frontCamera', label: 'Front camera', placeholder: 'e.g. 32 MP', notIphone: true },
+  { key: 'network', label: 'Network', placeholder: 'e.g. 5G, Dual SIM', notIphone: true },
 ];
 
 interface Props {
@@ -104,10 +108,12 @@ interface Props {
   onReadPhone: (r: MobileReading) => void;
   /** Phones in stock of this product (edit page) */
   unitsInStock?: number;
+  /** An iPhone: only the fields Stock In asks for an iPhone */
+  iphone?: boolean;
 }
 
 /** Product form section: "this product is a mobile phone" + its specs, which can be read from a connected phone */
-const MobileSpecsSection: React.FC<Props> = ({ value, onChange, onReadPhone, unitsInStock }) => {
+const MobileSpecsSection: React.FC<Props> = ({ value, onChange, onReadPhone, unitsInStock, iphone = false }) => {
   const [showUsb, setShowUsb] = useState(false);
   const set = (patch: Partial<MobileSpecsForm>) => onChange({ ...value, ...patch });
 
@@ -148,7 +154,7 @@ const MobileSpecsSection: React.FC<Props> = ({ value, onChange, onReadPhone, uni
                   {unitsInStock != null && <> In stock now: <strong>{unitsInStock}</strong>.</>}
                 </div>
                 <div className="row">
-                  {FIELDS.map((f) => (
+                  {FIELDS.filter((f) => !(iphone && f.notIphone)).map((f) => (
                     <div className="col-lg-3 col-sm-6 col-12" key={f.key}>
                       <div className="mb-3">
                         <label className="form-label">{f.label}</label>

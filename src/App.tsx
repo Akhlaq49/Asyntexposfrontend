@@ -8,7 +8,6 @@ const AdminDashboard = lazy(() => import('./pages/RPRT/AdminDashboard'))
 const UserDashboard = lazy(() => import('./pages/RPRT/UserDashboard'))
 
 // Super Admin
-const PurchaseTransaction = lazy(() => import('./pages/PRCH/PurchaseTransaction'))
 
 // Inventory
 const ProductList = lazy(() => import('./pages/INVT/ProductList'))
@@ -18,7 +17,6 @@ const ProductDetails = lazy(() => import('./pages/INVT/ProductDetails'))
 const CategoryList = lazy(() => import('./pages/INVT/CategoryList'))
 const BrandList = lazy(() => import('./pages/INVT/BrandList'))
 const Units = lazy(() => import('./pages/INVT/Units'))
-const TaxTypes = lazy(() => import('./pages/FINC/TaxTypes'))
 const Warranty = lazy(() => import('./pages/INVT/Warranty'))
 
 
@@ -36,7 +34,6 @@ const POS = lazy(() => import('./pages/SALE/POS'))
 const PurchaseList = lazy(() => import('./pages/PRCH/PurchaseList'))
 const MobileStockIn = lazy(() => import('./pages/INVT/MobileStockIn'))
 const AccessoryStockIn = lazy(() => import('./pages/INVT/AccessoryStockIn'))
-const MobileUnits = lazy(() => import('./pages/INVT/MobileUnits'))
 const WebsiteProducts = lazy(() => import('./pages/INVT/WebsiteProducts'))
 const PurchaseReturns = lazy(() => import('./pages/PRCH/PurchaseReturns'))
 const SupplierPayments = lazy(() => import('./pages/PRCH/SupplierPayments'))
@@ -74,7 +71,6 @@ const CustomerReport = lazy(() => import('./pages/RPRT/CustomerReport'))
 const CustomerDueReport = lazy(() => import('./pages/RPRT/CustomerDueReport'))
 const ProductReport = lazy(() => import('./pages/RPRT/ProductReport'))
 const ExpenseReport = lazy(() => import('./pages/RPRT/ExpenseReport'))
-const TaxReports = lazy(() => import('./pages/RPRT/TaxReports'))
 const ProfitAndLoss = lazy(() => import('./pages/RPRT/ProfitAndLoss'))
 const AnnualReport = lazy(() => import('./pages/RPRT/AnnualReport'))
 
@@ -146,7 +142,7 @@ function App() {
           <Route path="/user-dashboard" element={<UserDashboard />} />
 
           {/* Super Admin */}
-          <Route path="/purchase-transaction" element={<PurchaseTransaction />} />
+          <Route path="/purchase-transaction" element={<Navigate to="/purchase-list" replace />} />
 
           {/* Inventory */}
           <Route path="/product-list" element={<ProductList />} />
@@ -156,7 +152,8 @@ function App() {
           <Route path="/category-list" element={<CategoryList />} />
           <Route path="/brand-list" element={<BrandList />} />
           <Route path="/units" element={<Units />} />
-          <Route path="/tax-types" element={<TaxTypes />} />
+          {/* no taxes in this shop */}
+          <Route path="/tax-types" element={<Navigate to="/product-list" replace />} />
           {/* Inventory > Sale Prices was removed: sale prices are set on the product and at Mobile / Accessories Stock In */}
           <Route path="/sale-prices" element={<Navigate to="/product-list" replace />} />
           <Route path="/purchase-prices" element={<Navigate to="/product-list" replace />} />
@@ -179,7 +176,8 @@ function App() {
           <Route path="/purchase-orders" element={<Navigate to="/mobile-stock-in" replace />} />
           <Route path="/mobile-stock-in" element={<MobileStockIn />} />
           <Route path="/accessory-stock-in" element={<AccessoryStockIn />} />
-          <Route path="/mobile-units" element={<MobileUnits />} />
+          {/* Phones (IMEI) is a tab of Products */}
+          <Route path="/mobile-units" element={<Navigate to="/product-list?tab=phones" replace />} />
           <Route path="/website-products" element={<WebsiteProducts />} />
           <Route path="/purchase-returns" element={<PurchaseReturns />} />
           <Route path="/supplier-payments" element={<SupplierPayments />} />
@@ -218,7 +216,7 @@ function App() {
           <Route path="/customer-due-report" element={<CustomerDueReport />} />
           <Route path="/product-report" element={<ProductReport />} />
           <Route path="/expense-report" element={<ExpenseReport />} />
-          <Route path="/tax-reports" element={<TaxReports />} />
+          <Route path="/tax-reports" element={<Navigate to="/profit-and-loss" replace />} />
           <Route path="/profit-and-loss" element={<ProfitAndLoss />} />
           <Route path="/annual-report" element={<AnnualReport />} />
 

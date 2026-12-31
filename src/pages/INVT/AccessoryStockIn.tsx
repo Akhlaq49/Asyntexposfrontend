@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getParties, type Party } from '../../services/PRTY/partyService';
+import QuickAddSupplierModal from '../../components/PRTY/QuickAddSupplierModal';
+import ProfitLine from '../../components/INVT/ProfitLine';
+import { profitOf } from '../../utils/profit';
 import { PAYMENT_METHODS, apiError } from '../../services/PRCH/purchasePaymentService';
 import { getProducts, type ProductResponse } from '../../services/INVT/productService';
+import AddProduct from './AddProduct';
 import { receiveAccessoryStock, type AccessoryStockReceipt } from '../../services/INVT/accessoryStockService';
 import { showError } from '../../utils/alertUtils';
 
@@ -27,6 +31,8 @@ const today = () => new Date().toISOString().split('T')[0];
  */
 const AccessoryStockIn: React.FC = () => {
   const [suppliers, setSuppliers] = useState<Party[]>([]);
+  /** popup to add a supplier without leaving this page */
+  const [showAddSupplier, setShowAddSupplier] = useState(false);
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [supplierId, setSupplierId] = useState('');
@@ -37,6 +43,8 @@ const AccessoryStockIn: React.FC = () => {
   const [method, setMethod] = useState('Cash');
   const [search, setSearch] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
+  // Create Product popup: the product made is added to the list
+  const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState<AccessoryStockReceipt | null>(null);
 
@@ -96,6 +104,8 @@ const AccessoryStockIn: React.FC = () => {
   const remove = (productId: number) => setLines((prev) => prev.filter((l) => l.productId !== productId));
 
   const total = useMemo(() => lines.reduce((s, l) => s + num(l.quantity) * num(l.unitCost), 0), [lines]);
+  // the profit on the lines that have both prices, for their quantity
+  const profit = useMemo(() => lines.reduce((s, l) => s + (profitOf(l.unitCost, l.salePrice, num(l.quantity))?.total ?? 0), 0), [lines]);
   const pieces = useMemo(() => lines.reduce((s, l) => s + num(l.quantity), 0), [lines]);
   const supplier = suppliers.find((s) => String(s.id) === supplierId);
 
@@ -159,7 +169,7 @@ const AccessoryStockIn: React.FC = () => {
           </div>
         </div>
         <div className="page-btn d-flex gap-2">
-          <Link to="/add-product" className="btn btn-outline-primary"><i className="ti ti-circle-plus me-1"></i>New product</Link>
+          <button type="button" className="btn btn-outline-primary" onClick={() => setCreating(true)}><i className="ti ti-circle-plus me-1"></i>Create Product</button>
           <Link to="/purchase-list" className="btn btn-secondary"><i className="ti ti-shopping-bag me-1"></i>Purchases</Link>
         </div>
       </div>
@@ -182,11 +192,25 @@ const AccessoryStockIn: React.FC = () => {
             <div className="card-body">
               <div className="mb-3">
                 <label className="form-label">Supplier <span className="text-danger">*</span></label>
-                <select className="form-select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-                  <option value="">Select</option>
-                  {suppliers.map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}
-                </select>
-                {suppliers.length === 0 && <small className="text-muted">No suppliers yet - add them in <Link to="/suppliers">Peoples → Suppliers</Link>.</small>}
+                <div className="input-group">
+                  <select className="form-select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                    <option value="">Select</option>
+                    {suppliers.map((s) => <option key={s.id} value={s.id}>{s.fullName || s.phone || 'Unnamed supplier'}</option>)}
+                  </select>
+                  <button type="button" className="btn btn-outline-primary text-nowrap" onClick={() => setShowAddSupplier(true)}>
+                    Add New Supplier
+                  </button>
+                </div>
+                {suppliers.length === 0 && <small className="text-muted">No suppliers yet: press Add New Supplier.</small>}
+                <QuickAddSupplierModal
+                  show={showAddSupplier}
+                  onClose={() => setShowAddSupplier(false)}
+                  onCreated={(s) => {
+                    setSuppliers((list) => [s, ...list.filter((x) => x.id !== s.id)]);
+                    setSupplierId(String(s.id));
+                    setShowAddSupplier(false);
+                  }}
+                />
               </div>
               <div className="row">
                 <div className="col-6 mb-3">
@@ -211,6 +235,9 @@ const AccessoryStockIn: React.FC = () => {
             <div className="card-header d-flex justify-content-between align-items-center">
               <h5 className="card-title mb-0">Items to receive <span className="badge bg-primary ms-1">{lines.length}</span></h5>
               <span className="fw-semibold">Total {money(total)}</span>
+              {lines.length > 1 && lines.some((l) => profitOf(l.unitCost, l.salePrice)) && (
+                <span className={`badge fs-6 ms-2 ${profit >= 0 ? 'bg-success' : 'bg-danger'}`}>{profit >= 0 ? 'Profit' : 'Loss'} {money(Math.abs(profit))}</span>
+              )}
             </div>
             <div className="card-body">
               <div className="position-relative mb-3">
@@ -236,7 +263,7 @@ const AccessoryStockIn: React.FC = () => {
                   </div>
                 )}
                 {search.trim() && matches.length === 0 && !loadingProducts && (
-                  <small className="text-muted">No product found. Make it first in <Link to="/add-product">Create Product</Link> (it starts with 0 stock).</small>
+                  <small className="text-muted">No product found. <a href="#" onClick={(e) => { e.preventDefault(); setCreating(true); }}>Create Product</a> first (it starts with 0 stock).</small>
                 )}
               </div>
 
@@ -260,7 +287,8 @@ const AccessoryStockIn: React.FC = () => {
                     </thead>
                     <tbody>
                       {lines.map((l) => (
-                        <tr key={l.productId}>
+                        <React.Fragment key={l.productId}>
+                        <tr>
                           <td>
                             <div className="fw-semibold">{l.productName}</div>
                             <small className="text-muted">{l.sku ? `${l.sku} · ` : ''}in stock {l.inStock} → {l.inStock + Math.max(0, Math.floor(num(l.quantity)))}</small>
@@ -275,6 +303,13 @@ const AccessoryStockIn: React.FC = () => {
                             </button>
                           </td>
                         </tr>
+                        {/* what the shop makes on these pieces at the sale price typed */}
+                        <tr>
+                          <td colSpan={6} className="border-top-0 pt-0">
+                            <ProfitLine purchase={l.unitCost} sale={l.salePrice} quantity={Math.max(0, Math.floor(num(l.quantity)))} />
+                          </td>
+                        </tr>
+                        </React.Fragment>
                       ))}
                     </tbody>
                   </table>
@@ -310,6 +345,18 @@ const AccessoryStockIn: React.FC = () => {
           </div>
         </div>
       </div>
+      {creating && (
+        <AddProduct
+          modal
+          onClose={() => setCreating(false)}
+          onCreated={(p) => {
+            setCreating(false);
+            setProducts((prev) => [...prev, p]);
+            add(p);   // straight onto the stock-in list
+            setSearch('');
+          }}
+        />
+      )}
     </>
   );
 };

@@ -75,12 +75,7 @@ const Header: React.FC = () => {
             </a>
             <div className="dropdown-menu dropdown-xl dropdown-menu-center">
               <div className="row g-2">
-                <div className="col-md-2">
-                  <Link to="/category-list" className="link-item">
-                    <span className="link-icon"><i className="ti ti-brand-codepen"></i></span>
-                    <p>{t('header.category')}</p>
-                  </Link>
-                </div>
+                {/* Category: categories come ready made on this branch (not in the menu) */}
                 <div className="col-md-2">
                   <Link to="/add-product" className="link-item">
                     <span className="link-icon"><i className="ti ti-square-plus"></i></span>

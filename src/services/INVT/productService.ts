@@ -59,6 +59,8 @@ export interface ProductMobileSpecs {
   network?: string;
   /** phones of this product in stock (each with its serial / IMEI) */
   unitsInStock?: number;
+  /** a phone product: the colours of its phones (in stock, or all when none is) */
+  phoneColors?: string[];
 }
 
 export interface ProductResponse extends Partial<ProductMobileSpecs> {

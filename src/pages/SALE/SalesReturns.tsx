@@ -509,7 +509,6 @@ const SalesReturns: React.FC = () => {
                             <th>{t('sales_returns.stock')}</th>
                             <th>{t('sales_returns.qty')}</th>
                             <th>{t('sales_returns.discount')}</th>
-                            <th>{t('sales_returns.tax')}</th>
                             <th>{t('sales_returns.subtotal')}</th>
                             <th></th>
                           </tr>
@@ -538,10 +537,6 @@ const SalesReturns: React.FC = () => {
                                 <input type="number" className="form-control" style={{ width: 80 }} value={item.discount || ''}
                                   onChange={e => updateItemField(idx, 'discount', parseFloat(e.target.value) || 0)} />
                               </td>
-                              <td>
-                                <input type="number" className="form-control" style={{ width: 70 }} value={item.taxPercent || ''}
-                                  onChange={e => updateItemField(idx, 'taxPercent', parseFloat(e.target.value) || 0)} />
-                              </td>
                               <td>{fmt(item.subtotal)}</td>
                               <td><a href="#" className="btn btn-sm btn-outline-danger btn-action" onClick={e => { e.preventDefault(); removeItem(idx); }}>Remove</a></td>
                             </tr>
@@ -553,12 +548,6 @@ const SalesReturns: React.FC = () => {
 
                   {/* Summary fields */}
                   <div className="row">
-                    <div className="col-lg-3 col-sm-6 col-12">
-                      <div className="mb-3">
-                        <label className="form-label">{t('common.order_tax')}</label>
-                        <input type="number" className="form-control" value={form.orderTax || ''} onChange={e => setForm({ ...form, orderTax: parseFloat(e.target.value) || 0 })} />
-                      </div>
-                    </div>
                     <div className="col-lg-3 col-sm-6 col-12">
                       <div className="mb-3">
                         <label className="form-label">{t('common.discount')}</label>
@@ -650,7 +639,7 @@ const SalesReturns: React.FC = () => {
                       </div>
                       <div className="col-md-4 mb-3 text-end"><small className="text-muted d-block">Value returned</small><span className="fw-bold" style={{ fontSize: 22 }}>Rs {rsTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
                     </div>
-                    <small className="text-muted">The products go back into stock. The value includes this part's share of the sale's order tax and discount.</small>
+                    <small className="text-muted">The products go back into stock. The value includes this part's share of the sale's discount.</small>
                   </>
                 )}
                 {rsError && <div className="alert alert-danger py-2 mt-3 mb-0">{rsError}</div>}

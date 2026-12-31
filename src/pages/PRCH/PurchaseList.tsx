@@ -521,7 +521,7 @@ const PurchaseList: React.FC = () => {
                           </span>
                         )}
                         {(purchase.mobileUnits ?? 0) > 0 && (
-                          <Link to="/mobile-units" className="badge bg-primary-transparent text-primary ms-1" title="Phones received with Mobile Stock In">
+                          <Link to="/product-list?tab=phones" className="badge bg-primary-transparent text-primary ms-1" title="Phones received with Mobile Stock In">
                             <i className="ti ti-device-mobile me-1"></i>{purchase.mobileUnits} phone(s)
                           </Link>
                         )}
@@ -767,18 +767,8 @@ const PurchaseList: React.FC = () => {
                       }
                     />
                   </div>
-                  <div className="col-lg-2">
-                    <input
-                      type="number"
-                      className="form-control"
-                      placeholder={t('purchases.tax_col')}
-                      value={newItem.taxPercentage || ''}
-                      onChange={(e) =>
-                        setNewItem({ ...newItem, taxPercentage: parseFloat(e.target.value) || 0 })
-                      }
-                    />
-                  </div>
-                  <div className="col-lg-4">
+                  {/* no tax: this shop does not charge or record tax */}
+                  <div className="col-lg-6">
                     <button className="btn btn-primary w-100" onClick={addLineItem}>
                       {t('purchases.add_item')}
                     </button>
@@ -794,8 +784,6 @@ const PurchaseList: React.FC = () => {
                         <th>{t('purchases.qty')}</th>
                         <th>{t('purchases.price_col')}</th>
                         <th>{t('purchases.discount_col')}</th>
-                        <th>{t('purchases.tax_col')}</th>
-                        <th>{t('purchases.tax_amt_col')}</th>
                         <th>{t('purchases.unit_cost_col')}</th>
                         <th>{t('purchases.total_col')}</th>
                         <th>{t('purchases.act_col')}</th>
@@ -808,8 +796,6 @@ const PurchaseList: React.FC = () => {
                           <td>{item.quantity}</td>
                           <td>Rs {item.purchasePrice.toFixed(2)}</td>
                           <td>Rs {item.discount.toFixed(2)}</td>
-                          <td>{item.taxPercentage}%</td>
-                          <td>Rs {item.taxAmount.toFixed(2)}</td>
                           <td>Rs {item.unitCost.toFixed(2)}</td>
                           <td>Rs {item.totalCost.toFixed(2)}</td>
                           <td>
@@ -827,19 +813,6 @@ const PurchaseList: React.FC = () => {
                 </div>
 
                 <div className="row mt-3">
-                  <div className="col-lg-3">
-                    <div className="mb-3">
-                      <label className="form-label">{t('purchases.order_tax')}</label>
-                      <input
-                        type="number"
-                        className="form-control"
-                        value={formData.orderTax || ''}
-                        onChange={(e) =>
-                          setFormData({ ...formData, orderTax: parseFloat(e.target.value) || 0 })
-                        }
-                      />
-                    </div>
-                  </div>
                   <div className="col-lg-3">
                     <div className="mb-3">
                       <label className="form-label">{t('purchases.discount')}</label>
@@ -1075,18 +1048,8 @@ const PurchaseList: React.FC = () => {
                       }
                     />
                   </div>
-                  <div className="col-lg-2">
-                    <input
-                      type="number"
-                      className="form-control"
-                      placeholder={t('purchases.tax_col')}
-                      value={newItem.taxPercentage || ''}
-                      onChange={(e) =>
-                        setNewItem({ ...newItem, taxPercentage: parseFloat(e.target.value) || 0 })
-                      }
-                    />
-                  </div>
-                  <div className="col-lg-4">
+                  {/* no tax: this shop does not charge or record tax */}
+                  <div className="col-lg-6">
                     <button className="btn btn-primary w-100" onClick={addLineItem}>
                       {t('purchases.add_item')}
                     </button>
@@ -1102,8 +1065,6 @@ const PurchaseList: React.FC = () => {
                         <th>{t('purchases.qty')}</th>
                         <th>{t('purchases.price_col')}</th>
                         <th>{t('purchases.discount_col')}</th>
-                        <th>{t('purchases.tax_col')}</th>
-                        <th>{t('purchases.tax_amt_col')}</th>
                         <th>{t('purchases.unit_cost_col')}</th>
                         <th>{t('purchases.total_col')}</th>
                         <th>{t('purchases.act_col')}</th>
@@ -1116,8 +1077,6 @@ const PurchaseList: React.FC = () => {
                           <td>{item.quantity}</td>
                           <td>Rs {item.purchasePrice.toFixed(2)}</td>
                           <td>Rs {item.discount.toFixed(2)}</td>
-                          <td>{item.taxPercentage}%</td>
-                          <td>Rs {item.taxAmount.toFixed(2)}</td>
                           <td>Rs {item.unitCost.toFixed(2)}</td>
                           <td>Rs {item.totalCost.toFixed(2)}</td>
                           <td>
@@ -1135,19 +1094,6 @@ const PurchaseList: React.FC = () => {
                 </div>
 
                 <div className="row mt-3">
-                  <div className="col-lg-3">
-                    <div className="mb-3">
-                      <label className="form-label">{t('purchases.order_tax')}</label>
-                      <input
-                        type="number"
-                        className="form-control"
-                        value={formData.orderTax || ''}
-                        onChange={(e) =>
-                          setFormData({ ...formData, orderTax: parseFloat(e.target.value) || 0 })
-                        }
-                      />
-                    </div>
-                  </div>
                   <div className="col-lg-3">
                     <div className="mb-3">
                       <label className="form-label">{t('purchases.discount')}</label>

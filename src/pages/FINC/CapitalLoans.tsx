@@ -93,7 +93,7 @@ const CapitalLoans: React.FC = () => {
 
       <div className="row g-3 mb-3">
         {[
-          { label: "Owner's money in the business (after withdrawals)", value: totals.capital, cls: 'success', icon: 'ti-user-dollar' },
+          { label: "Owner's Investment", value: totals.capital, cls: 'success', icon: 'ti-user-dollar' },
           { label: 'Loans still to repay', value: totals.loans, cls: 'danger', icon: 'ti-building-bank' },
           { label: 'Business equipment (current value)', value: totals.assets, cls: 'primary', icon: 'ti-armchair' },
         ].map((c) => (

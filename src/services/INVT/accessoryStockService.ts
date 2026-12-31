@@ -42,3 +42,19 @@ export interface AccessoryStockReceipt {
 
 export const receiveAccessoryStock = async (payload: ReceiveAccessoryStock) =>
   (await api.post<AccessoryStockReceipt>('/accessory-stock/receive', payload)).data;
+
+/** Items taken out of stock for good (Remove from stock): their cost, the average purchase cost, is booked as a loss */
+export interface StockWriteOff {
+  id: number;
+  productId: number;
+  productName: string;
+  quantity: number;
+  /** the loss */
+  cost: number;
+  inStock: number;
+  reason: string;
+  removedAt: string;
+}
+
+export const writeOffStock = async (productId: number, quantity: number, reason: string) =>
+  (await api.post<StockWriteOff>('/accessory-stock/write-off', { productId, quantity, reason })).data;
